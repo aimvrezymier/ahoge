@@ -52,6 +52,27 @@ final class TitleRefreshTests: XCTestCase {
         XCTAssertEqual(result.manga.chapters.count, 2)
     }
 
+    func testFailedDetailsWithNoKnownTitleThrowsAndSavesNothing() async throws {
+        let repo = try LibraryRepository.inMemory()
+        let deepLink = MangaRef(sourceId: SourceFixture.sourceId, url: "/m", title: "", cover: "")
+        do {
+            _ = try await refresher(repo, script: failingDetails + ",\n" + chapters(2)).refresh(deepLink)
+            XCTFail("expected the details error")
+        } catch {}
+        XCTAssertNil(repo.manga(sourceId: deepLink.sourceId, url: deepLink.url))
+    }
+
+    func testFailedDetailsOfASavedTitleKeepItsTitle() async throws {
+        let repo = try LibraryRepository.inMemory()
+        let manga = SourceFixture.manga(in: repo, chapters: 1)
+        let deepLink = MangaRef(sourceId: SourceFixture.sourceId, url: "/m", title: "", cover: "")
+
+        _ = try await refresher(repo, script: failingDetails + ",\n" + chapters(2)).refresh(deepLink)
+
+        XCTAssertEqual(manga.title, "Manga")
+        XCTAssertEqual(manga.chapters.count, 2)
+    }
+
     func testFailedChaptersThrowsAndSavesNothing() async throws {
         let repo = try LibraryRepository.inMemory()
         let script = details + #", chapters: async function (url) { throw new Error("chapters down"); }"#

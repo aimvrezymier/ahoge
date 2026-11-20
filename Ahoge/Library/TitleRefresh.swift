@@ -17,6 +17,7 @@ struct TitleRefresh {
 
     /// Throws when the source or its chapter list fails; then nothing is saved. A failing details
     /// call does not stop the chapters: the title keeps its old details (or `ref`'s for a new one).
+    /// It does throw when the title is not saved yet and `ref` has no title, as the title would be blank.
     /// - Parameters:
     ///   - metadata: false skips the details call ("Refresh metadata" off in the library update).
     ///   - keepTitle: saves the details but keeps the saved title.
@@ -27,6 +28,10 @@ struct TitleRefresh {
             do {
                 details = try await source.details(url: ref.url)
             } catch {
+                // A title not saved yet with no title to fall back on (a deep link) would be saved blank.
+                if ref.title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, repo.manga(sourceId: ref.sourceId, url: ref.url) == nil {
+                    throw error
+                }
                 // A cancelled run stops at the chapters call below; only real failures are logged.
                 if !Task.isCancelled {
                     AppLog.logger.error("Details failed for \(ref.title, privacy: .public): \(error.localizedDescription, privacy: .public)")
