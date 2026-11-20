@@ -559,11 +559,7 @@ struct MangaDetailView: View {
         error = nil
         defer { isLoading = false }
         do {
-            let source = try sources.source(ref.sourceId)
-            let details = try await source.details(url: ref.url)
-            let chapterList = try await source.chapters(url: ref.url)
-            let saved = repo.upsert(sourceId: ref.sourceId, url: ref.url, details: details)
-            repo.applyChapters(chapterList, to: saved)
+            _ = try await TitleRefresh(repo: repo, sources: sources).refresh(ref)
         } catch {
             self.error = error
         }

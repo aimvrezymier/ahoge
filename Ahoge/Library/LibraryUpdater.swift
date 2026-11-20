@@ -46,22 +46,15 @@ final class LibraryUpdater: ObservableObject {
         let refreshMetadata = Pref.updateRefreshMetadata.value()
         let matchTitles = Pref.updateMatchTitles.value()
         let titles = queue
+        let refresher = TitleRefresh(repo: repo, sources: sources)
         let task = Task { @MainActor in
             var errors: [String] = []
             var withNew: [(manga: LibraryManga, chapters: [ChapterRecord])] = []
             for title in titles {
                 if Task.isCancelled { break }
                 do {
-                    let source = try sources.source(title.sourceId)
-                    // A failing details call must not stop the chapters from updating.
-                    if refreshMetadata, let details = try? await source.details(url: title.url) {
-                        repo.upsert(sourceId: title.sourceId, url: title.url, details: details, keepTitle: !matchTitles)
-                    }
-                    let before = Set(title.chapters.map(\.key))
-                    // A chapter whose URL changed is not new either.
-                    let carried = Set(repo.applyChapters(try await source.chapters(url: title.url), to: title).values)
-                    // A title's first fetch is not "new chapters".
-                    let found = before.isEmpty ? [] : title.chapters.filter { !before.contains($0.key) && !carried.contains($0.key) }
+                    let ref = MangaRef(sourceId: title.sourceId, url: title.url, title: title.title, cover: title.coverUrl)
+                    let found = try await refresher.refresh(ref, metadata: refreshMetadata, keepTitle: !matchTitles).newChapters
                     if !found.isEmpty {
                         self.downloads?.chaptersFound(found, in: title)
                         withNew.append((title, found))
