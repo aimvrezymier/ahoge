@@ -1,6 +1,6 @@
 # 02 — MetricKit recorder
 
-- **Status:** todo
+- **Status:** done
 - **Blocked by:** 01
 - **Change type:** logic
 - **Model:** sonnet  <!-- MetricKit isn't used in the code yet -->
@@ -89,9 +89,9 @@ Answers for step 3:
 
 ## Done when
 - [ ] Before the change, the new tests fail because `MetricKitRecorder` and the `reports:` argument don't exist (explained in the report; no local Swift toolchain).
-- [ ] (run by the orchestrator) `xtool dev build -c release` in WSL, on a copy of the working tree in `~/.ahoge-local`, exits 0.
-- [ ] New or changed tests are written but not run: xtool builds only the app target and CI is not used. Their correctness rests on review.
-- [ ] (run by the implementer before the commit) `git status --short -- Ahoge Tests` lists only the files in Files.
+- [x] (run by the orchestrator) `xtool dev build -c release` in WSL, on a copy of the working tree in `~/.ahoge-local`, exits 0.
+- [x] New or changed tests are written but not run: xtool builds only the app target and CI is not used. Their correctness rests on review.
+- [x] (run by the implementer before the commit) `git status --short -- Ahoge Tests` lists only the files in Files.
 
 ## User checks
 - Share logs shows a "== MetricKit reports ==" section, with "(none)" until iOS delivers a report.

@@ -18,30 +18,31 @@ enum AppLog {
     }
 
     /// The log as a text file in the temporary folder, for the share sheet.
-    static func exportFile(perfLog: PerfLog = .shared) throws -> URL {
+    static func exportFile(perfLog: PerfLog = .shared, metricKit: MetricKitRecorder = .shared) throws -> URL {
         perfLog.flush()
-        let text = exportText(version: AppInfo.version, recent: try recentLines(), sessions: perfLog.savedSessions())
+        let text = exportText(version: AppInfo.version, recent: try recentLines(), sessions: perfLog.savedSessions(), reports: metricKit.savedReports())
         let url = FileManager.default.temporaryDirectory.appendingPathComponent("ahoge-log.txt")
         try text.write(to: url, atomically: true, encoding: .utf8)
         return url
     }
 
-    /// The shared log's text: header, the recent OSLog lines, then each saved reader performance session.
-    static func exportText(version: String, recent: [String], sessions: [(name: String, text: String)]) -> String {
-        let sessionText: String
-        if sessions.isEmpty {
-            sessionText = "(none)"
-        } else {
-            sessionText = sessions.map { session in
-                var text = session.text
-                while text.hasSuffix("\n") { text.removeLast() }
-                return "--- \(session.name) ---\n" + text
-            }.joined(separator: "\n\n")
-        }
-        return [
+    /// The shared log's text: header, the recent OSLog lines, each saved reader performance session,
+    /// then each saved MetricKit report.
+    static func exportText(version: String, recent: [String], sessions: [(name: String, text: String)], reports: [(name: String, text: String)]) -> String {
+        [
             "Ahoge \(version)",
             recent.isEmpty ? "(none)" : recent.joined(separator: "\n"),
-            "== Reader performance sessions ==\n" + sessionText,
+            "== Reader performance sessions ==\n" + fileBlocks(sessions),
+            "== MetricKit reports ==\n" + fileBlocks(reports),
         ].joined(separator: "\n\n")
+    }
+
+    private static func fileBlocks(_ files: [(name: String, text: String)]) -> String {
+        if files.isEmpty { return "(none)" }
+        return files.map { file in
+            var text = file.text
+            while text.hasSuffix("\n") { text.removeLast() }
+            return "--- \(file.name) ---\n" + text
+        }.joined(separator: "\n\n")
     }
 }

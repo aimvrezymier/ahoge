@@ -117,13 +117,13 @@ final class PerfLogTests: XCTestCase {
     }
 
     func testExportTextListsSessions() throws {
-        let text = AppLog.exportText(version: "1.0", recent: ["r1"], sessions: [("s1.log", "line")])
+        let text = AppLog.exportText(version: "1.0", recent: ["r1"], sessions: [("s1.log", "line")], reports: [])
         var from = text.startIndex
         for needle in ["Ahoge 1.0", "r1", "== Reader performance sessions ==", "--- s1.log ---", "line"] {
             let found = try XCTUnwrap(text.range(of: needle, range: from..<text.endIndex), needle)
             from = found.upperBound
         }
-        let empty = AppLog.exportText(version: "1.0", recent: ["r1"], sessions: [])
+        let empty = AppLog.exportText(version: "1.0", recent: ["r1"], sessions: [], reports: [])
         let heading = try XCTUnwrap(empty.range(of: "== Reader performance sessions =="))
         XCTAssertNotNil(empty.range(of: "(none)", range: heading.upperBound..<empty.endIndex))
     }

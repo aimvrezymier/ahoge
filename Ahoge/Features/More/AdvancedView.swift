@@ -45,7 +45,7 @@ struct AdvancedView: View {
                     }
                 }
             } footer: {
-                Text(logError ?? "The last 500 lines Ahoge logged since it opened, and saved reader performance sessions. They can name the titles and sources you used.")
+                Text(logError ?? "The last 500 lines Ahoge logged since it opened, saved reader performance sessions and Apple's crash and hang reports. They can name the titles and sources you used.")
             }
             .themedRows()
         }
