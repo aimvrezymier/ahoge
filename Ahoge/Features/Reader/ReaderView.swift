@@ -398,7 +398,8 @@ struct ReaderView: View {
                 ReaderPageView(
                     page: page, index: index, paged: paged, foreground: background.foreground,
                     transform: pageTransform(paged: paged, half: item.half), slice: item.slice, decodeWidth: webtoonWidth, zoom: zoomOptions(),
-                    onTap: pagedTap, onSize: sizeReporter(item.chapter, index), onSetCover: setCoverAction
+                    onTap: pagedTap, onSize: sizeReporter(item.chapter, index), onSetCover: setCoverAction,
+                    label: "\(item.chapter.name) p\(index + 1)"
                 )
             } else {
                 spread(item)
@@ -428,7 +429,8 @@ struct ReaderView: View {
                     page: side.page, index: side.index, paged: true, foreground: background.foreground,
                     transform: pageTransform(paged: true), zoom: zoomOptions(alignment: slot == 0 ? 1 : 0),
                     onTap: { point in pagedTap(CGPoint(x: (point.x + CGFloat(slot)) / 2, y: point.y)) },
-                    onSize: sizeReporter(item.chapter, side.index), onSetCover: setCoverAction
+                    onSize: sizeReporter(item.chapter, side.index), onSetCover: setCoverAction,
+                    label: "\(item.chapter.name) p\(side.index + 1)"
                 )
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             }

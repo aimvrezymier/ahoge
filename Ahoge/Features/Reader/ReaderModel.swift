@@ -190,7 +190,9 @@ final class ReaderModel: ObservableObject {
             // "Preload only on Wi-Fi": on cellular, only the next page.
             let ahead = Pref.readerPreloadOnlyOnWiFi.value() && provider.downloads.isOnExpensiveNetwork ? 1 : 5
             for next in items.dropFirst(index + 1).prefix(ahead) {
-                for (page, id) in Self.pages(of: next) { prefetch(page, id: id, slice: next.slice) }
+                for entry in Self.pages(of: next) {
+                    prefetch(entry.page, id: entry.id, slice: next.slice, label: "\(next.chapter.name) p\(entry.index + 1)")
+                }
             }
             // Mihon starts on the next chapter a few pages before the end, so it is there when reached.
             if count - page <= 3 { loadNext(after: item.chapter, provider: provider) }
@@ -259,7 +261,7 @@ final class ReaderModel: ObservableObject {
                 }
                 let ahead = Pref.readerPreloadOnlyOnWiFi.value() && provider.downloads.isOnExpensiveNetwork ? 1 : 3
                 for (index, page) in pages.prefix(ahead).enumerated() {
-                    prefetch(page, id: Self.pageID(next.url, index), slice: layout.sliceTall ? 0 : nil)
+                    prefetch(page, id: Self.pageID(next.url, index), slice: layout.sliceTall ? 0 : nil, label: "\(next.name) p\(index + 1)")
                 }
             } catch {
                 if generation == self.generation { self.error = error }
@@ -283,8 +285,9 @@ final class ReaderModel: ObservableObject {
     }
 
     /// Loads a page below the one on screen, as it will be shown, and notes its untransformed size.
-    private func prefetch(_ page: SourcePage, id: String, slice: Int? = nil) {
+    private func prefetch(_ page: SourcePage, id: String, slice: Int? = nil, label: String) {
         let transform = transform
+        let logLabel = (slice.map { "\(label) s\($0)" } ?? label) + " prefetch"
         let width = layout.webtoonWidth
         let key = slice.map { ImageLoader.sliceKey(page.url, $0, maxPixelWidth: width, transform: transform) }
             ?? ImageLoader.cacheKey(page.url, maxPixelWidth: ImageLoader.maxPixelWidth, transform: transform)
@@ -292,9 +295,9 @@ final class ReaderModel: ObservableObject {
             await PrefetchLimiter.shared.enqueue(key) { [weak self] in
                 let loaded: Bool
                 if let slice {
-                    loaded = (try? await ImageLoader.shared.slice(slice, of: page.url, headers: page.headers, maxPixelWidth: width, transform: transform, priority: .utility)) != nil
+                    loaded = (try? await ImageLoader.shared.slice(slice, of: page.url, headers: page.headers, maxPixelWidth: width, transform: transform, priority: .utility, label: logLabel)) != nil
                 } else {
-                    loaded = (try? await ImageLoader.shared.image(page.url, headers: page.headers, transform: transform, priority: .utility)) != nil
+                    loaded = (try? await ImageLoader.shared.image(page.url, headers: page.headers, transform: transform, priority: .utility, label: logLabel)) != nil
                 }
                 guard loaded, let size = ImageMemoryCache.shared.size(of: page.url) else { return }
                 await self?.learnSize(size, of: id)
@@ -308,10 +311,10 @@ final class ReaderModel: ObservableObject {
     }
 
     /// The pages an item shows, with their page ids.
-    private static func pages(of item: Item) -> [(SourcePage, String)] {
+    private static func pages(of item: Item) -> [(page: SourcePage, id: String, index: Int)] {
         guard case .page(let page, let index, _) = item.kind else { return [] }
-        if item.spread.isEmpty { return [(page, pageID(item.chapter.url, index))] }
-        return item.spread.map { ($0.page, pageID(item.chapter.url, $0.index)) }
+        if item.spread.isEmpty { return [(page: page, id: pageID(item.chapter.url, index), index: index)] }
+        return item.spread.map { (page: $0.page, id: pageID(item.chapter.url, $0.index), index: $0.index) }
     }
 
     private func rebuildItems() {

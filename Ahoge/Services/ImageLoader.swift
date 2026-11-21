@@ -47,6 +47,30 @@ final class ImageMemoryCache: @unchecked Sendable {
     }
 }
 
+/// Decodes running right now, readable from any thread (the reader's hitch entries).
+final class DecodeCounter: @unchecked Sendable {
+    private let lock = NSLock()
+    private var running = 0
+
+    var count: Int {
+        lock.lock()
+        defer { lock.unlock() }
+        return running
+    }
+
+    func begin() {
+        lock.lock()
+        defer { lock.unlock() }
+        running += 1
+    }
+
+    func end() {
+        lock.lock()
+        defer { lock.unlock() }
+        running -= 1
+    }
+}
+
 /// Loads images with per-request headers (Referer), memory and disk cached, de-duplicated.
 actor ImageLoader {
     static let shared = ImageLoader()
@@ -61,6 +85,10 @@ actor ImageLoader {
     private var inFlight: [String: Task<UIImage, Error>] = [:]
     /// Tall pages being cut into slices, by page key; every slice of a page shares one decode.
     private var slicing: [String: Task<[UIImage], Error>] = [:]
+    /// Decodes started per cache key, for the "#n" in performance logs (never logged itself).
+    private var decodeCounts: [String: Int] = [:]
+    /// Decodes running right now, readable from any thread.
+    nonisolated static let decodes = DecodeCounter()
 
     init() {
         let config = URLSessionConfiguration.default
@@ -84,16 +112,22 @@ actor ImageLoader {
         (maxPixelWidth >= Self.maxPixelWidth ? url : "\(url)#w\(Int(maxPixelWidth))") + transform.cacheSuffix
     }
 
-    func image(_ url: String, headers: [String: String] = [:], maxPixelWidth: CGFloat = ImageLoader.maxPixelWidth, transform: ImageTransform = .plain, priority: TaskPriority = .userInitiated) async throws -> UIImage {
+    func image(_ url: String, headers: [String: String] = [:], maxPixelWidth: CGFloat = ImageLoader.maxPixelWidth, transform: ImageTransform = .plain, priority: TaskPriority = .userInitiated, label: String? = nil) async throws -> UIImage {
         let key = Self.cacheKey(url, maxPixelWidth: maxPixelWidth, transform: transform)
-        if let hit = ImageMemoryCache.shared[key] { return hit }
+        if let hit = ImageMemoryCache.shared[key] {
+            if let label { PerfLog.shared.log("load", "hit \(label)") }
+            return hit
+        }
         // Awaiting a running low-priority prefetch raises its priority to ours.
-        if let running = inFlight[key] { return try await running.value }
+        if let running = inFlight[key] {
+            if let label { PerfLog.shared.log("load", "join \(label)") }
+            return try await running.value
+        }
         guard transform.isIdentity else {
             // The plain page is fetched once (callers asking at the same time share it); each transform
             // of it is made off the actor. Only the transformed copy stays in memory.
             let plainKey = Self.cacheKey(url, maxPixelWidth: maxPixelWidth)
-            let base = try await image(url, headers: headers, maxPixelWidth: maxPixelWidth, priority: priority)
+            let base = try await image(url, headers: headers, maxPixelWidth: maxPixelWidth, priority: priority, label: label)
             if let hit = ImageMemoryCache.shared[key] { return hit }
             if let running = inFlight[key] { return try await running.value }
             let made = try await run(Task.detached(priority: priority) { () throws -> UIImage in transform.apply(to: base) }, key: key)
@@ -101,12 +135,28 @@ actor ImageLoader {
             return made
         }
         let session = session
+        let n = (decodeCounts[key] ?? 0) + 1
+        decodeCounts[key] = n
         let task = Task.detached(priority: priority) { () throws -> UIImage in
-            let data = try await Self.data(url, headers: headers, session: session)
-            guard let image = Self.decode(data, maxPixelWidth: maxPixelWidth) else { throw URLError(.cannotDecodeContentData) }
-            // Before the length limit, so a tall strip is still known to be one.
-            if let size = Self.pixelSize(data, maxPixelWidth: maxPixelWidth) { ImageMemoryCache.shared.recordSize(size, for: key) }
-            return image
+            Self.decodes.begin()
+            defer { Self.decodes.end() }
+            do {
+                let clock = ContinuousClock()
+                let t0 = clock.now
+                let data = try await Self.data(url, headers: headers, session: session)
+                let t1 = clock.now
+                guard let image = Self.decode(data, maxPixelWidth: maxPixelWidth) else { throw URLError(.cannotDecodeContentData) }
+                // Before the length limit, so a tall strip is still known to be one.
+                if let size = Self.pixelSize(data, maxPixelWidth: maxPixelWidth) { ImageMemoryCache.shared.recordSize(size, for: key) }
+                let t2 = clock.now
+                if let label {
+                    PerfLog.shared.log("load", "decode \(label) #\(n) fetch \(PerfLog.ms(t1 - t0)) ms decode \(PerfLog.ms(t2 - t1)) ms running \(Self.decodes.count)")
+                }
+                return image
+            } catch {
+                if let label { PerfLog.shared.log("load", "decode failed \(label) #\(n)") }
+                throw error
+            }
         }
         return try await run(task, key: key)
     }
@@ -119,21 +169,41 @@ actor ImageLoader {
     /// Slice `index` of a tall webtoon page. The page is decoded once for all its slices, each cached
     /// under its own key; the whole strip is not kept. The page's size is recorded at the full
     /// width limit, as `image` does, whatever width the slices are decoded at.
-    func slice(_ index: Int, of url: String, headers: [String: String] = [:], maxPixelWidth: CGFloat = ImageLoader.maxPixelWidth, transform: ImageTransform = .plain, priority: TaskPriority = .userInitiated) async throws -> UIImage {
+    func slice(_ index: Int, of url: String, headers: [String: String] = [:], maxPixelWidth: CGFloat = ImageLoader.maxPixelWidth, transform: ImageTransform = .plain, priority: TaskPriority = .userInitiated, label: String? = nil) async throws -> UIImage {
         let key = Self.sliceKey(url, index, maxPixelWidth: maxPixelWidth, transform: transform)
-        if let hit = ImageMemoryCache.shared[key] { return hit }
+        if let hit = ImageMemoryCache.shared[key] {
+            if let label { PerfLog.shared.log("load", "hit \(label)") }
+            return hit
+        }
         let pageKey = Self.cacheKey(url, maxPixelWidth: maxPixelWidth, transform: transform)
         let slices: [UIImage]
         if let running = slicing[pageKey] {
+            if let label { PerfLog.shared.log("load", "join \(label)") }
             slices = try await running.value
         } else {
             let session = session
+            let n = (decodeCounts[pageKey] ?? 0) + 1
+            decodeCounts[pageKey] = n
             let task = Task.detached(priority: priority) { () throws -> [UIImage] in
-                let data = try await Self.data(url, headers: headers, session: session)
-                let pieces = Self.slices(data, maxPixelWidth: maxPixelWidth, transform: transform)
-                guard !pieces.isEmpty else { throw URLError(.cannotDecodeContentData) }
-                if let size = Self.pixelSize(data, maxPixelWidth: Self.maxPixelWidth) { ImageMemoryCache.shared.recordSize(size, for: url) }
-                return pieces
+                Self.decodes.begin()
+                defer { Self.decodes.end() }
+                do {
+                    let clock = ContinuousClock()
+                    let t0 = clock.now
+                    let data = try await Self.data(url, headers: headers, session: session)
+                    let t1 = clock.now
+                    let pieces = Self.slices(data, maxPixelWidth: maxPixelWidth, transform: transform)
+                    guard !pieces.isEmpty else { throw URLError(.cannotDecodeContentData) }
+                    if let size = Self.pixelSize(data, maxPixelWidth: Self.maxPixelWidth) { ImageMemoryCache.shared.recordSize(size, for: url) }
+                    let t2 = clock.now
+                    if let label {
+                        PerfLog.shared.log("load", "decode \(label) #\(n) fetch \(PerfLog.ms(t1 - t0)) ms decode \(PerfLog.ms(t2 - t1)) ms running \(Self.decodes.count)")
+                    }
+                    return pieces
+                } catch {
+                    if let label { PerfLog.shared.log("load", "decode failed \(label) #\(n)") }
+                    throw error
+                }
             }
             slicing[pageKey] = task
             defer { slicing[pageKey] = nil }

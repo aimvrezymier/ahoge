@@ -24,6 +24,8 @@ struct ReaderPageView: View {
     var onSize: (CGSize) -> Void = { _ in }
     /// Offered in the long-press menu as "Set as cover"; nil when the title is not in the library.
     var onSetCover: ((UIImage) -> Void)?
+    /// Names the page in performance logs: "<chapter name> p<page number>"; empty logs nothing.
+    let label: String
     @State private var image: UIImage?
     /// The cache key `image` was loaded for; a new transform loads again.
     @State private var loadedKey: String?
@@ -36,7 +38,7 @@ struct ReaderPageView: View {
         page: SourcePage, index: Int, paged: Bool, foreground: Color,
         transform: ImageTransform = .plain, slice: Int? = nil, decodeWidth: CGFloat = ImageLoader.maxPixelWidth, zoom: ZoomOptions = ZoomOptions(),
         onTap: @escaping (CGPoint) -> Void = { _ in }, onSize: @escaping (CGSize) -> Void = { _ in },
-        onSetCover: ((UIImage) -> Void)? = nil
+        onSetCover: ((UIImage) -> Void)? = nil, label: String = ""
     ) {
         self.page = page
         self.index = index
@@ -49,6 +51,7 @@ struct ReaderPageView: View {
         self.onTap = onTap
         self.onSize = onSize
         self.onSetCover = onSetCover
+        self.label = label
         // A page already in memory draws on its first frame, without a placeholder or fade.
         let key = Self.cacheKey(page.url, transform: transform, slice: slice, width: decodeWidth)
         let cached = ImageMemoryCache.shared[key]
@@ -58,6 +61,8 @@ struct ReaderPageView: View {
     }
 
     private var cacheKey: String { Self.cacheKey(page.url, transform: transform, slice: slice, width: decodeWidth) }
+
+    private var logLabel: String? { label.isEmpty ? nil : slice.map { "\(label) s\($0)" } ?? label }
 
     private static func cacheKey(_ url: String, transform: ImageTransform, slice: Int?, width: CGFloat) -> String {
         slice.map { ImageLoader.sliceKey(url, $0, maxPixelWidth: width, transform: transform) } ?? ImageLoader.cacheKey(url, maxPixelWidth: ImageLoader.maxPixelWidth, transform: transform)
@@ -95,9 +100,9 @@ struct ReaderPageView: View {
             failed = false
             do {
                 let loaded = if let slice {
-                    try await ImageLoader.shared.slice(slice, of: page.url, headers: page.headers, maxPixelWidth: decodeWidth, transform: transform)
+                    try await ImageLoader.shared.slice(slice, of: page.url, headers: page.headers, maxPixelWidth: decodeWidth, transform: transform, label: logLabel)
                 } else {
-                    try await ImageLoader.shared.image(page.url, headers: page.headers, transform: transform)
+                    try await ImageLoader.shared.image(page.url, headers: page.headers, transform: transform, label: logLabel)
                 }
                 if loaded.size.height > 0 { PageAspect.known[key] = loaded.size.width / loaded.size.height }
                 if let size = ImageMemoryCache.shared.size(of: page.url) { onSize(size) }
