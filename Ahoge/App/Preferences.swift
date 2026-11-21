@@ -219,6 +219,8 @@ extension Pref {
     // MARK: Advanced
     /// Sent to sources and image servers instead of the built-in Safari one; empty keeps the built-in.
     static let customUserAgent = Key("advanced.userAgent", "")
+    /// Reader performance entries written to files kept across launches (Advanced). Not backed up.
+    static let readerPerfLogging = Key("advanced.readerPerfLogging", false)
 }
 
 extension Pref {

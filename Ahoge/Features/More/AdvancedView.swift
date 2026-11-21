@@ -3,6 +3,7 @@ import SwiftUI
 /// Network identity and diagnostics.
 struct AdvancedView: View {
     @AppStorage(Pref.customUserAgent.name) private var userAgent = Pref.customUserAgent.defaultValue
+    @AppStorage(Pref.readerPerfLogging.name) private var perfLogging = Pref.readerPerfLogging.defaultValue
     @State private var logFile: URL?
     @State private var logError: String?
 
@@ -25,6 +26,15 @@ struct AdvancedView: View {
             .themedRows()
 
             Section {
+                Toggle(isOn: $perfLogging) {
+                    Label { Text("Reader performance logging") } icon: { SettingsIcon(systemName: "speedometer", color: .orange) }
+                }
+            } footer: {
+                Text("Records memory, frame timing and page loading while you read, for Share logs. Costs a little performance while on. Keeps the last 5 sessions.")
+            }
+            .themedRows()
+
+            Section {
                 if let logFile {
                     ShareLink(item: logFile) {
                         Label { Text("Share logs").foregroundStyle(.primary) } icon: { SettingsIcon(systemName: "square.and.arrow.up.fill", color: .blue) }
@@ -35,7 +45,7 @@ struct AdvancedView: View {
                     }
                 }
             } footer: {
-                Text(logError ?? "The last 500 lines Ahoge logged since it opened. They can name the titles and sources you used.")
+                Text(logError ?? "The last 500 lines Ahoge logged since it opened, and saved reader performance sessions. They can name the titles and sources you used.")
             }
             .themedRows()
         }
@@ -45,11 +55,14 @@ struct AdvancedView: View {
     }
 
     private func prepareLogs() {
-        do {
-            logFile = try AppLog.exportFile()
-            logError = nil
-        } catch {
-            logError = "Could not read the log: \(error.localizedDescription)"
+        Task {
+            do {
+                let url = try await Task.detached(priority: .userInitiated) { try AppLog.exportFile() }.value
+                logFile = url
+                logError = nil
+            } catch {
+                logError = "Could not read the log: \(error.localizedDescription)"
+            }
         }
     }
 }

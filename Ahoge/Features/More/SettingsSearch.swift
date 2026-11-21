@@ -96,6 +96,7 @@ enum SettingsIndex {
         SettingsEntry(title: "Clear cookies and website data", place: "Data and storage", destination: .dataStorage, keywords: ["cloudflare", "login"]),
         // Advanced
         SettingsEntry(title: "User agent", place: "Advanced", destination: .advanced, keywords: ["custom", "browser"]),
+        SettingsEntry(title: "Reader performance logging", place: "Advanced", destination: .advanced, keywords: ["debug", "diagnostics", "stutter", "crash", "memory"]),
         SettingsEntry(title: "Share logs", place: "Advanced", destination: .advanced, keywords: ["debug", "diagnostics", "bug"]),
         // Reader (its own sheet)
         SettingsEntry(title: "Reading mode", place: "Reader settings", destination: nil, keywords: ["webtoon", "paged", "right to left", "vertical"]),

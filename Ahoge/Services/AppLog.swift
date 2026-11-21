@@ -18,11 +18,30 @@ enum AppLog {
     }
 
     /// The log as a text file in the temporary folder, for the share sheet.
-    static func exportFile() throws -> URL {
-        var lines = ["Ahoge \(AppInfo.version)", ""]
-        lines += try recentLines()
+    static func exportFile(perfLog: PerfLog = .shared) throws -> URL {
+        perfLog.flush()
+        let text = exportText(version: AppInfo.version, recent: try recentLines(), sessions: perfLog.savedSessions())
         let url = FileManager.default.temporaryDirectory.appendingPathComponent("ahoge-log.txt")
-        try lines.joined(separator: "\n").write(to: url, atomically: true, encoding: .utf8)
+        try text.write(to: url, atomically: true, encoding: .utf8)
         return url
+    }
+
+    /// The shared log's text: header, the recent OSLog lines, then each saved reader performance session.
+    static func exportText(version: String, recent: [String], sessions: [(name: String, text: String)]) -> String {
+        let sessionText: String
+        if sessions.isEmpty {
+            sessionText = "(none)"
+        } else {
+            sessionText = sessions.map { session in
+                var text = session.text
+                while text.hasSuffix("\n") { text.removeLast() }
+                return "--- \(session.name) ---\n" + text
+            }.joined(separator: "\n\n")
+        }
+        return [
+            "Ahoge \(version)",
+            recent.isEmpty ? "(none)" : recent.joined(separator: "\n"),
+            "== Reader performance sessions ==\n" + sessionText,
+        ].joined(separator: "\n\n")
     }
 }

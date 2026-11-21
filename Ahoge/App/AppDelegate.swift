@@ -6,6 +6,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
     /// Background tasks must be registered, and the notification delegate set, before launch finishes
     /// (a tap that launched the app is delivered to it).
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
+        PerfLog.shared.log("app", "launch")
         BackgroundRefresh.register()
         UNUserNotificationCenter.current().delegate = self
         return true
