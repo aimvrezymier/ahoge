@@ -1,6 +1,6 @@
 # 04 — Hitch and memory monitor
 
-- **Status:** todo
+- **Status:** done
 - **Blocked by:** 01, 03
 - **Change type:** logic
 - **Model:** sonnet  <!-- display-link timing and Mach memory calls -->
@@ -155,9 +155,9 @@ Answers for these steps:
 
 ## Done when
 - [ ] Before the change, the new tests fail because `HitchMeter` doesn't exist (explained in the report; no local Swift toolchain).
-- [ ] (run by the orchestrator) `xtool dev build -c release` in WSL, on a copy of the working tree in `~/.ahoge-local`, exits 0.
-- [ ] New or changed tests are written but not run: xtool builds only the app target and CI is not used. Their correctness rests on review.
-- [ ] (run by the implementer before the commit) `git status --short -- Ahoge Tests` lists only the files in Files.
+- [x] (run by the orchestrator) `xtool dev build -c release` in WSL, on a copy of the working tree in `~/.ahoge-local`, exits 0.
+- [x] New or changed tests are written but not run: xtool builds only the app target and CI is not used. Their correctness rests on review.
+- [x] (run by the implementer before the commit) `git status --short -- Ahoge Tests` lists only the files in Files.
 
 ## User checks
 - With logging on, scroll a webtoon chapter for a minute, then Share logs: the session has `[reader] open`, then `[memory] footprint … MB available … MB` about every 5 s, `[hitch] second … ms/s` lines while scrolling, and `[hitch] frame …` lines when it stutters. Closing the reader logs `[reader] close`.

@@ -31,6 +31,7 @@ struct ReaderView: View {
     /// The screen's brightness before the reader changed it.
     @State private var savedBrightness: CGFloat?
     @State private var strip = StripScroll()
+    @State private var perfMonitor: ReaderPerfMonitor?
     @AppStorage(Pref.readerBackground.name) private var background = ReaderBackground.black
     @AppStorage(Pref.readerShowPageNumber.name) private var showPageNumber = true
     @AppStorage(Pref.readerKeepScreenOn.name) private var keepScreenOn = true
@@ -146,6 +147,7 @@ struct ReaderView: View {
         }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active { model.startClock() } else { model.stopClock(repo: repo) }
+            if phase == .active { perfMonitor?.start() } else { perfMonitor?.stop() }
         }
         .onChange(of: model.currentPage) { _, page in if !scrubbing { sliderPage = page } }
         // Saved for a cold launch; the chapter changes too when reading on into the next.
@@ -175,8 +177,18 @@ struct ReaderView: View {
             model.excludedScanlators = repo.excludedScanlators(mangaKey: model.manga.key)
             OrientationLock.apply(orientation.mask(current: OrientationLock.current))
             applyBrightness()
+            if let perfMonitor {
+                perfMonitor.start()
+            } else {
+                let monitor = ReaderPerfMonitor(context: { [model] in
+                    "decodes \(ImageLoader.decodes.count) items \(model.items.count) chapters \(model.sections.count)"
+                })
+                monitor.start()
+                perfMonitor = monitor
+            }
         }
         .onDisappear {
+            perfMonitor?.stop()
             model.stopClock(repo: repo)
             UIApplication.shared.isIdleTimerDisabled = false
             restoreBrightness()
@@ -354,6 +366,7 @@ struct ReaderView: View {
 
     /// "Hide menu on scroll": the menu closes once the strip moves far enough while it is open.
     private func stripMoved(to offset: CGFloat) {
+        perfMonitor?.noteScroll()
         guard showOverlay, hideMenuOnScroll > 0 else {
             strip.anchor = nil
             return
