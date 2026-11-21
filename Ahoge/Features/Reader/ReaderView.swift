@@ -151,8 +151,14 @@ struct ReaderView: View {
         }
         .onChange(of: model.currentPage) { _, page in if !scrubbing { sliderPage = page } }
         // Saved for a cold launch; the chapter changes too when reading on into the next.
-        .onChange(of: model.currentPage) { navigator.readerMoved(to: model.currentChapter, page: model.currentPage) }
-        .onChange(of: model.currentChapter.key) { navigator.readerMoved(to: model.currentChapter, page: model.currentPage) }
+        .onChange(of: model.currentPage) {
+            let took = ContinuousClock().measure { navigator.readerMoved(to: model.currentChapter, page: model.currentPage) }
+            PerfLog.shared.log("write", "readerMoved \(PerfLog.ms(took)) ms")
+        }
+        .onChange(of: model.currentChapter.key) {
+            let took = ContinuousClock().measure { navigator.readerMoved(to: model.currentChapter, page: model.currentPage) }
+            PerfLog.shared.log("write", "readerMoved \(PerfLog.ms(took)) ms")
+        }
         .onChange(of: sliderPage) { _, page in
             // Paged modes follow the slider live; a webtoon jumps when it is let go.
             if scrubbing, mode.isPaged { model.jump(to: page) }

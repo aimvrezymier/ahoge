@@ -1,6 +1,6 @@
 # 05 — Write timings
 
-- **Status:** todo
+- **Status:** done
 - **Blocked by:** 03, 04
 - **Change type:** logic
 - **Model:** haiku
@@ -49,9 +49,9 @@ Facts for these steps (Verified, read this session):
 - Swift 5 language mode in both builds (project.yml `SWIFT_VERSION: "5.0"`, Package.swift `.swiftLanguageMode(.v5)`). Warnings are not errors and are not checked by Done when; avoid adding them. Tests use XCTest with `@testable import Ahoge`. New files under `Ahoge/` are picked up by XcodeGen (CI generates the project from project.yml) and by xtool (Package.swift has only the app target). New files under `Tests/AhogeTests/` are picked up by XcodeGen only: tests compile and run only in the iOS CI job. No project file is edited.
 
 ## Done when
-- [ ] (run by the orchestrator) `xtool dev build -c release` in WSL, on a copy of the working tree in `~/.ahoge-local`, exits 0.
-- [ ] New or changed tests are written but not run: xtool builds only the app target and CI is not used. Their correctness rests on review.
-- [ ] (run by the implementer before the commit) `git status --short -- Ahoge Tests` lists only the files in Files.
+- [x] (run by the orchestrator) `xtool dev build -c release` in WSL, on a copy of the working tree in `~/.ahoge-local`, exits 0.
+- [x] New or changed tests are written but not run: xtool builds only the app target and CI is not used. Their correctness rests on review.
+- [x] (run by the implementer before the commit) `git status --short -- Ahoge Tests` lists only the files in Files.
 
 ## User checks
 - With logging on, read through a few pages, then Share logs: the session has `[write] saveProgress … ms <chapter> pN` lines (one per page change) and `[write] readerMoved … ms` lines.

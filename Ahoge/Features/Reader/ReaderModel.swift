@@ -185,7 +185,8 @@ final class ReaderModel: ObservableObject {
             currentChapter = item.chapter
             currentPage = page
             let wasRead = item.chapter.read
-            repo.saveProgress(item.chapter, page: page, pageCount: count)
+            let took = ContinuousClock().measure { repo.saveProgress(item.chapter, page: page, pageCount: count) }
+            PerfLog.shared.log("write", "saveProgress \(PerfLog.ms(took)) ms \(item.chapter.name) p\(page + 1)")
             if !wasRead, item.chapter.read { provider.downloads.readerFinished(item.chapter) }
             // "Preload only on Wi-Fi": on cellular, only the next page.
             let ahead = Pref.readerPreloadOnlyOnWiFi.value() && provider.downloads.isOnExpensiveNetwork ? 1 : 5
@@ -200,7 +201,8 @@ final class ReaderModel: ObservableObject {
         case .end:
             if let count = sections.first(where: { $0.id == item.chapter.url })?.pages.count, count > 0 {
                 let wasRead = item.chapter.read
-                repo.saveProgress(item.chapter, page: count - 1, pageCount: count)
+                let took = ContinuousClock().measure { repo.saveProgress(item.chapter, page: count - 1, pageCount: count) }
+                PerfLog.shared.log("write", "saveProgress \(PerfLog.ms(took)) ms \(item.chapter.name) p\(count)")
                 if !wasRead, item.chapter.read { provider.downloads.readerFinished(item.chapter) }
             }
             loadNext(after: item.chapter, provider: provider)
