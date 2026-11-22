@@ -45,5 +45,6 @@ also a bug, in asurascans, (you can refer to the extension repo) that it fails t
 - Fact (Verified, ahoge Library/ChapterMerge.swift:32): a refresh replaces each stored chapter date with the fetched one, so dates saved earlier are overwritten too.
 - Fact (Verified): the series detail response can be wrapped in `data` for plain slugs too, not only hashed ones (seen for the-roguish-guard-in-a-medieval-fantasy on 2026-11-22). Ticket 02 handles both.
 
+- Q13 Chapter dates when Asura has none: when every chapter of a series has a `created_at` on the same UTC day and there are more than a few chapters (5 or more), `chapters` returns `date: null` for all of them. Other series keep their dates. (rejected: leaving "today" as Asura reports it)
+
 ## Open
-- Q13 Chapter dates when Asura has none (asked 2026-11-22)

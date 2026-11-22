@@ -34,3 +34,5 @@ A gate is passed only when its line is ticked with a date. Fast lane marks spec 
 - 2026-11-22 23:29: pushed on the user's request ("push the asura too"): ticket 02 rebased onto origin/main (1 new upstream-lock commit) as 1eee1df; 283/283, build OK, live check OK; publish pending
 - 2026-11-22 23:29: publish.yml for 1eee1df succeeded; origin/repo 85499a9 lists en.asurascans 1.1.1
 - 2026-11-22 23:36: correction: shipped Asura 1.1.x with chapter dates from created_at → user sees "today" on every chapter
+- 2026-11-22 23:38: Q13 decided by user (no date when every chapter shares one day); ticket 03 written; stage → implement
+- 2026-11-22 23:39: ticket 03 done (ahoge-extension d13bf20, Asura 1.1.2); stage → verify. Not pushed
