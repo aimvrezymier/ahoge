@@ -1,7 +1,7 @@
 # State: asura-cloudflare-chapters
 
 - **Lane:** full
-- **Stage:** implement
+- **Stage:** verify
 - **Branch:** yaaw/asura-cloudflare-chapters
 - **Base:** main
 
@@ -22,3 +22,4 @@ A gate is passed only when its line is ticked with a date. Fast lane marks spec 
 - 2026-11-22 22:14: plan written (1 ticket); readiness: 3 checks, 15 fact questions fixed in the ticket, 0 decisions; last check's 5 answered after it from live API calls and upstream Dto.kt, not re-checked (limit reached). Waiting for plan approval
 - 2026-11-22 22:14: plan approved by user (1 ticket); stage → implement
 - 2026-11-22 22:14: reconcile: OK (no done tickets; ticket branch is in ahoge-extension and not created yet)
+- 2026-11-22 22:19: implement done (01 → ahoge-extension 5810b27, docs 1d55642); full suite 256/256; final review 2 low; stage → verify
