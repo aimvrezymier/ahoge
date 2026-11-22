@@ -19,3 +19,4 @@ A gate is passed only when its line is ticked with a date. Fast lane marks spec 
 - 2026-11-22 21:42: feature created; full lane and slug approved by user (cause of chapters failing after the Cloudflare check not confirmed yet; listing uses api.asurascans.com, chapters scrape asurascans.com)
 - 2026-11-22 21:47: interrogate approved by user (Q1-Q6: move Asura details, chapters and pages to the JSON API in ahoge-extension, keep stored URLs, drop scraping, test over local Wi-Fi repo before any push); stage → spec
 - 2026-11-22 22:03: spec approved by user (PRD.md, 13 requirements; chapter names kept as today, approved with the PRD); stage → plan
+- 2026-11-22 22:14: plan written (1 ticket); readiness: 3 checks, 15 fact questions fixed in the ticket, 0 decisions; last check's 5 answered after it from live API calls and upstream Dto.kt, not re-checked (limit reached). Waiting for plan approval
