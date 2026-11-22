@@ -1,7 +1,7 @@
 # State: source-history
 
 - **Lane:** fast
-- **Stage:** retro
+- **Stage:** done
 - **Branch:** yaaw/source-history
 - **Base:** main
 
@@ -12,7 +12,7 @@ A gate is passed only when its line is ticked with a date. Fast lane marks spec 
 - [x] spec approved: n/a (fast lane)
 - [x] plan approved: n/a (fast lane)
 - [x] verify accepted by user: 2026-11-22
-- [ ] retro done:
+- [x] retro done: 2026-11-22
 
 ## Log
 <!-- - YYYY-MM-DD HH:MM: <event> -->
@@ -30,3 +30,4 @@ A gate is passed only when its line is ticked with a date. Fast lane marks spec 
 - 2026-11-22 23:28: ticket 04 approved by user ("build it"); stage → implement
 - 2026-11-22 23:33: ticket 04 done; 4f19585 build installed on the phone over Wi-Fi (20 s, Successfully installed); relay stopped; stage → verify (tickets 01-04)
 - 2026-11-22 23:36: verify accepted by user ("the ahoge is acccepted", tickets 01-04); stage → retro
+- 2026-11-22 23:44: retro done (joint with the other feature): L5-L7 saved to Docs/agent/lessons.md; L1-L4 saved to yaaw (0.1.13); stage → done

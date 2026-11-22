@@ -1,7 +1,7 @@
 # State: asura-cloudflare-chapters
 
 - **Lane:** full
-- **Stage:** retro
+- **Stage:** done
 - **Branch:** yaaw/asura-cloudflare-chapters
 - **Base:** main
 
@@ -12,7 +12,7 @@ A gate is passed only when its line is ticked with a date. Fast lane marks spec 
 - [x] spec approved: 2026-11-22
 - [x] plan approved: 2026-11-22
 - [x] verify accepted by user: 2026-11-22 (tickets 01-03)
-- [ ] retro done: (reopened, was 2026-11-22)
+- [x] retro done: 2026-11-22
 
 ## Log
 <!-- - YYYY-MM-DD HH:MM: <event> -->
@@ -38,3 +38,4 @@ A gate is passed only when its line is ticked with a date. Fast lane marks spec 
 - 2026-11-22 23:39: ticket 03 done (ahoge-extension d13bf20, Asura 1.1.2); stage → verify. Not pushed
 - 2026-11-22 23:40: pushed on the user's request ("Push to GitHub"): d13bf20; publish.yml succeeded, origin/repo a4523af lists en.asurascans 1.1.2. Waiting for the user's check on the phone
 - 2026-11-22 23:43: verify accepted by user ("Accepted", Asura 1.1.2 on the phone); stage → retro (second pass, tickets 02-03)
+- 2026-11-22 23:44: retro done (joint with the other feature): L5-L7 saved to Docs/agent/lessons.md; L1-L4 saved to yaaw (0.1.13); stage → done
