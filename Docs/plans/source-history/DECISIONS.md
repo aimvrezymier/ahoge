@@ -31,4 +31,6 @@ in the source only history feature, i wanna override it with the incognito, purp
 
 - Q10 The new incognito toggle (answers Q7): a per-source "Incognito for this source" switch at the top of the source's own History screen, worded "Keep this source's history here only. It won't show in the main History." Global "Incognito mode" in More stays as it is (saves nothing) with a clearer footer: "Saves nothing for any source. To keep a source's history to itself, use incognito in that source." The existing per-source switches (Extension details, Sources long-press menu) stay, with the Extension details footer updated to the new behaviour. (rejected: a "save nothing / keep history inside each source" choice inside the global switch)
 
+- Q11 "Clear all history" in the main History: clears only what the main History shows and skips per-source incognito sources; their history is cleared from that source's own History screen. (rejected: clearing every source, including hidden history) — raised by the ticket 02 review.
+
 ## Open
