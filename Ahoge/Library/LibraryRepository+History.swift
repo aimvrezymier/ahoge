@@ -64,7 +64,19 @@ extension LibraryRepository {
     func clearHistory(sourceId: String? = nil) {
         objectWillChange.send()
         guard let sourceId else {
-            write { try $0.execute(sql: "DELETE FROM history") }
+            // The main History clears only what it shows: per-source incognito sources keep their history.
+            let hidden = Pref.incognitoSources.value(in: preferences)
+            guard !hidden.isEmpty else {
+                write { try $0.execute(sql: "DELETE FROM history") }
+                return
+            }
+            let placeholders = hidden.map { _ in "?" }.joined(separator: ", ")
+            write {
+                try $0.execute(
+                    sql: "DELETE FROM history WHERE mangaKey NOT IN (SELECT key FROM manga WHERE sourceId IN (\(placeholders)))",
+                    arguments: StatementArguments(hidden)
+                )
+            }
             return
         }
         write { try $0.execute(sql: "DELETE FROM history WHERE mangaKey IN (SELECT key FROM manga WHERE sourceId = ?)", arguments: [sourceId]) }

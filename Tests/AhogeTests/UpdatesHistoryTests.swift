@@ -98,6 +98,31 @@ final class UpdatesHistoryTests: XCTestCase {
         XCTAssertTrue(repo.history().isEmpty)
     }
 
+    func testMainClearKeepsIncognitoSources() throws {
+        let repo = try LibraryRepository.inMemory()
+        let suite = "ahoge.test.mainclear.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        repo.preferences = defaults
+        Pref.incognitoSources.set(["en.hidden"], in: defaults)
+
+        let one = repo.upsert(sourceId: "en.demo", url: "/m/1", title: "One", cover: "")
+        repo.applyChapters([chapter("/c/1", 1)], to: one)
+        let two = repo.upsert(sourceId: "en.hidden", url: "/m/2", title: "Two", cover: "")
+        repo.applyChapters([chapter("/d/1", 1)], to: two)
+        let c1 = try XCTUnwrap(one.chapters.first)
+        let d1 = try XCTUnwrap(two.chapters.first)
+        repo.recordHistory(c1, at: Date(timeIntervalSince1970: 100))
+        repo.recordHistory(d1, at: Date(timeIntervalSince1970: 200))
+
+        repo.clearHistory()
+        XCTAssertTrue(repo.history(sourceId: "en.demo").isEmpty)
+        XCTAssertEqual(repo.history(sourceId: "en.hidden").map(\.chapter.url), ["/d/1"])
+
+        repo.clearHistory(sourceId: "en.hidden")
+        XCTAssertTrue(repo.history(sourceId: "en.hidden").isEmpty)
+    }
+
     func testResumeMovesOnOnceFinished() throws {
         let repo = try LibraryRepository.inMemory()
         let manga = repo.upsert(sourceId: "en.demo", url: "/m/1", title: "One", cover: "")

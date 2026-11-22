@@ -1,6 +1,6 @@
 # 04 — Main "Clear all history" skips incognito sources
 
-- **Status:** todo
+- **Status:** done
 - **Blocked by:** 02
 - **Change type:** logic
 - **Model:** haiku
@@ -31,8 +31,8 @@ func hiddenFromHistory(sourceId: String) -> Bool
 3. Run the Done-when commands.
 
 ## Done when
-- [ ] `wsl -d Ubuntu-24.04 --cd /mnt/c/Users/keean/Desktop/QuackyDev/projects/ahoge -- bash -lc "xtool dev build -c release"` exits 0, with no new warnings in the changed files. From Git Bash, prefix it with `MSYS_NO_PATHCONV=1`.
-- [ ] Tests written, not run (no local XCTest runner; reader-performance Q26). `grep -n "testMainClearKeepsIncognitoSources" Tests/AhogeTests/UpdatesHistoryTests.swift` prints one line.
+- [x] `wsl -d Ubuntu-24.04 --cd /mnt/c/Users/keean/Desktop/QuackyDev/projects/ahoge -- bash -lc "xtool dev build -c release"` exits 0, with no new warnings in the changed files. From Git Bash, prefix it with `MSYS_NO_PATHCONV=1`.
+- [x] Tests written, not run (no local XCTest runner; reader-performance Q26). `grep -n "testMainClearKeepsIncognitoSources" Tests/AhogeTests/UpdatesHistoryTests.swift` prints one line.
 
 ## User checks
 - With a source in incognito and read history in it, tap "Clear history" in the main History tab and confirm. The main History is empty, and that source's own History still lists its titles.

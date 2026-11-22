@@ -31,3 +31,5 @@ A gate is passed only when its line is ticked with a date. Fast lane marks spec 
 - 2026-11-22 22:55: correction: shipped Asura 1.1.0 assuming a missing series always returns HTTP 404 → user found series where details fails with "undefined is not an object (evaluating 'd.description')" (The Roguish Guard in a Medieval Fantasy)
 - 2026-11-22 22:57: reopened: 25% of hashed-slug details responses wrap the series in data (live survey of 40 series); ticket 02 written (within R1-R2 scope); stage → implement
 - 2026-11-22 22:59: ticket 02 done (ahoge-extension 55da583, Asura 1.1.1); stage → verify. Not pushed
+- 2026-11-22 23:29: pushed on the user's request ("push the asura too"): ticket 02 rebased onto origin/main (1 new upstream-lock commit) as 1eee1df; 283/283, build OK, live check OK; publish pending
+- 2026-11-22 23:29: publish.yml for 1eee1df succeeded; origin/repo 85499a9 lists en.asurascans 1.1.1
