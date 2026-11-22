@@ -21,3 +21,4 @@ A gate is passed only when its line is ticked with a date. Fast lane marks spec 
 - 2026-11-22 22:03: spec approved by user (PRD.md, 13 requirements; chapter names kept as today, approved with the PRD); stage → plan
 - 2026-11-22 22:14: plan written (1 ticket); readiness: 3 checks, 15 fact questions fixed in the ticket, 0 decisions; last check's 5 answered after it from live API calls and upstream Dto.kt, not re-checked (limit reached). Waiting for plan approval
 - 2026-11-22 22:14: plan approved by user (1 ticket); stage → implement
+- 2026-11-22 22:14: reconcile: OK (no done tickets; ticket branch is in ahoge-extension and not created yet)

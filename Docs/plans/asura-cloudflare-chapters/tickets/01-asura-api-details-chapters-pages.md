@@ -1,6 +1,6 @@
 # 01 — Asura details, chapters and pages from the API
 
-- **Status:** todo
+- **Status:** done
 - **Blocked by:** none
 - **Change type:** logic
 - **Model:** haiku
@@ -75,12 +75,12 @@ Stored URLs (keep exactly, as the library matches chapters by URL):
 5. Run the Done-when commands. Commit the three files with the message `01: Load Asura details, chapters and pages from its JSON API — the site pages now sit behind a Cloudflare challenge that the API does not have`.
 
 ## Done when
-- [ ] `node --test sources/en/asurascans/asurascans.test.mjs` passes (run in the extension repo).
-- [ ] `npm test` passes: 0 failures. The suite had 250 passing tests before this ticket (verified 2026-11-22); the total grows by the new file's tests. If a test outside `sources/en/asurascans/` fails before your change, stop and report it.
-- [ ] `grep -nE "getDocument|astroProp|unwrap|\[props\]" sources/en/asurascans/source.js` prints nothing.
-- [ ] `npm run build` exits 0 and `out/index.json` lists `en.asurascans` with `"version": "1.1.0"`.
-- [ ] `node scripts/check.mjs --dir out --only en.asurascans` prints `OK` for en.asurascans (live network: popular → details → chapters → pages). Run it with no other flags. It also writes the gitignored `health-report.json`, which is expected. If it reports `unverified` or `broken`, paste the output and stop; do not change the check.
-- [ ] Type-check: n/a. The extension repo has no type-checker; `npm test` loads and runs the bundled script.
+- [x] `node --test sources/en/asurascans/asurascans.test.mjs` passes (run in the extension repo).
+- [x] `npm test` passes: 0 failures. The suite had 250 passing tests before this ticket (verified 2026-11-22); the total grows by the new file's tests. If a test outside `sources/en/asurascans/` fails before your change, stop and report it.
+- [x] `grep -nE "getDocument|astroProp|unwrap|\[props\]" sources/en/asurascans/source.js` prints nothing.
+- [x] `npm run build` exits 0 and `out/index.json` lists `en.asurascans` with `"version": "1.1.0"`.
+- [x] `node scripts/check.mjs --dir out --only en.asurascans` prints `OK` for en.asurascans (live network: popular → details → chapters → pages). Run it with no other flags. It also writes the gitignored `health-report.json`, which is expected. If it reports `unverified` or `broken`, paste the output and stop; do not change the check.
+- [x] Type-check: n/a. The extension repo has no type-checker; `npm test` loads and runs the bundled script.
 
 ## User checks
 Serve the build from the PC: `python -m http.server 8000 --bind 0.0.0.0 --directory out` in the extension repo (the PC's LAN address was 192.168.100.113 on 2026-11-22; check `ipconfig` again).
