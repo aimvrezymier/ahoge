@@ -20,3 +20,4 @@ A gate is passed only when its line is ticked with a date. Fast lane marks spec 
 - 2026-11-22 22:34: interrogate approved by user (Q1-Q5: toolbar clock button opens the History screen filtered to the source, per-source clear, every source, repository tests + phone check); stage → plan (fast lane)
 - 2026-11-22 22:36: ticket 01 approved by user ("Yes, build it"); stage → implement. asura-cloudflare-chapters docs fast-forwarded into local main and its branch deleted; yaaw/source-history created from main. reconcile: OK (no done tickets)
 - 2026-11-22 22:49: ticket 01 done; build exit 0, 0 warnings in changed files; review clean; verify partial (tests not runnable); stage → verify
+- 2026-11-22 22:52: 764db87 build installed on the phone over Wi-Fi (xtool install --network, 26 s, Successfully installed) after restarting a stale usbmux relay; relay stopped. Waiting for the user checks
