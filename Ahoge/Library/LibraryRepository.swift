@@ -292,7 +292,7 @@ final class LibraryRepository: ObservableObject {
     }
 
     func saveProgress(_ chapter: ChapterRecord, page: Int, pageCount: Int) {
-        guard !isIncognito(sourceId: chapter.sourceId) else { return }
+        guard !savesNothing() else { return }
         guard chapter.lastPageRead != page || (page >= pageCount - 1 && !chapter.read) else { return }
         chapter.objectWillChange.send()
         let wasRead = chapter.read

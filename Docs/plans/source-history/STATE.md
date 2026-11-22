@@ -1,7 +1,7 @@
 # State: source-history
 
 - **Lane:** fast
-- **Stage:** plan
+- **Stage:** implement
 - **Branch:** yaaw/source-history
 - **Base:** main
 
@@ -23,3 +23,4 @@ A gate is passed only when its line is ticked with a date. Fast lane marks spec 
 - 2026-11-22 22:52: 764db87 build installed on the phone over Wi-Fi (xtool install --network, 26 s, Successfully installed) after restarting a stale usbmux relay; relay stopped. Waiting for the user checks
 - 2026-11-22 22:58: correction: built source history as a plain filter, with incognito sources recording nothing → user wants incognito sources to keep their history, shown only in that source's History and hidden from the main History tab. Interrogate reopened (round 2); ticket 01 stays done
 - 2026-11-22 23:00: interrogate round 2 approved by user (Q6-Q10, incognito sources); stage → plan (fast lane)
+- 2026-11-22 23:02: tickets 02 and 03 approved by user ("Yes, build both"), including the "Nothing read from this source yet." line; stage → implement

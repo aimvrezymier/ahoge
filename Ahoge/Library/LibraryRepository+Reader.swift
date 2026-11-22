@@ -25,4 +25,14 @@ extension LibraryRepository {
     func isIncognito(sourceId: String) -> Bool {
         Pref.incognito.value(in: preferences) || Pref.incognitoSources.value(in: preferences).contains(sourceId)
     }
+
+    /// Global Incognito mode: nothing is saved for any source.
+    func savesNothing() -> Bool {
+        Pref.incognito.value(in: preferences)
+    }
+
+    /// Per-source incognito: saved as usual, but left out of the main History and Statistics.
+    func hiddenFromHistory(sourceId: String) -> Bool {
+        Pref.incognitoSources.value(in: preferences).contains(sourceId)
+    }
 }

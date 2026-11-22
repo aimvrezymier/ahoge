@@ -9,7 +9,7 @@ struct StatisticsView: View {
         let library = repo.library
         let seconds = repo.historyByChapter().mapValues { $0.timeRead }
         let counts = Dictionary(uniqueKeysWithValues: library.map { ($0.key, downloads.downloadedCount(mangaKey: $0.key)) })
-        let stats = LibraryStatistics.compute(manga: library, history: seconds, downloaded: counts)
+        let stats = LibraryStatistics.compute(manga: library, history: seconds, downloaded: counts, hiddenSources: Set(Pref.incognitoSources.value(in: repo.preferences)))
         List {
             Section("Library") {
                 row("Titles", stats.titles, "books.vertical.fill", .blue)

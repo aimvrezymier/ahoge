@@ -20,7 +20,8 @@ enum LibraryStatistics {
     /// - Parameters:
     ///   - history: seconds read, by chapter key.
     ///   - downloaded: downloaded chapter count, by manga key.
-    static func compute(manga: [LibraryManga], history: [String: Int], downloaded: [String: Int]) -> Stats {
+    ///   - hiddenSources: sources whose reading time is left out (per-source incognito).
+    static func compute(manga: [LibraryManga], history: [String: Int], downloaded: [String: Int], hiddenSources: Set<String> = []) -> Stats {
         var stats = Stats()
         var sources = Set<String>()
         for title in manga {
@@ -32,6 +33,7 @@ enum LibraryStatistics {
             stats.chaptersTotal += title.chapters.count
             stats.chaptersRead += title.chapters.filter(\.read).count
             stats.chaptersDownloaded += downloaded[title.key] ?? 0
+            if hiddenSources.contains(title.sourceId) { continue }
             stats.readSeconds += title.chapters.reduce(0) { $0 + (history[$1.key] ?? 0) }
         }
         stats.sources = sources.count

@@ -27,6 +27,19 @@ final class LibraryStatisticsTests: XCTestCase {
         ))
     }
 
+    func testHiddenSourcesAreLeftOutOfReadingTime() throws {
+        let repo = try LibraryRepository.inMemory()
+        let one = title(repo, source: "en.hidden", url: "/a", chapters: 1, readFirst: 1)
+        let two = title(repo, source: "en.demo", url: "/b", chapters: 1, readFirst: 1)
+        let seconds = [one.chapters[0].key: 600, two.chapters[0].key: 90]
+
+        let stats = LibraryStatistics.compute(manga: [one, two], history: seconds, downloaded: [:], hiddenSources: ["en.hidden"])
+
+        XCTAssertEqual(stats.readSeconds, 90)
+        XCTAssertEqual(stats.titles, 2)
+        XCTAssertEqual(stats.chaptersRead, 2)
+    }
+
     func testDurationText() {
         XCTAssertEqual(LibraryStatistics.duration(0), "0 min")
         XCTAssertEqual(LibraryStatistics.duration(59 * 60 + 59), "59 min")

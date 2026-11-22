@@ -18,7 +18,7 @@ struct HistoryEntry: Identifiable {
 extension LibraryRepository {
     /// Notes that `chapter` is being read, for History and the "Last read" sort.
     func recordHistory(_ chapter: ChapterRecord, at date: Date = Date()) {
-        guard !isIncognito(sourceId: chapter.sourceId) else { return }
+        guard !savesNothing() else { return }
         let manga = chapter.manga
         manga?.lastReadAt = date
         write { db in
@@ -47,7 +47,8 @@ extension LibraryRepository {
                   let lastRead = row["lastRead"] as Date? else { return nil }
             return HistoryEntry(manga: manga, chapter: chapter, lastRead: lastRead)
         }
-        return entries.filter { sourceId == nil || $0.manga.sourceId == sourceId }
+        guard let sourceId else { return entries.filter { !hiddenFromHistory(sourceId: $0.manga.sourceId) } }
+        return entries.filter { $0.manga.sourceId == sourceId }
     }
 
     func removeHistory(chapterKey: String) {
@@ -73,7 +74,7 @@ extension LibraryRepository {
 extension LibraryRepository {
     /// Adds active reading time to a chapter's history row (the row exists once the reader has opened it).
     func addReadingTime(_ seconds: Int, to chapter: ChapterRecord) {
-        guard seconds > 0, !isIncognito(sourceId: chapter.sourceId) else { return }
+        guard seconds > 0, !savesNothing() else { return }
         write { try $0.execute(sql: "UPDATE history SET timeRead = timeRead + ? WHERE chapterKey = ?", arguments: [seconds, chapter.key]) }
     }
 }

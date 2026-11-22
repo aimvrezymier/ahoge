@@ -45,7 +45,7 @@ final class ReaderRepositoryTests: XCTestCase {
         XCTAssertEqual(repo.excludedScanlators(mangaKey: "nothing"), [])
     }
 
-    func testIncognitoSourceSavesNoProgressOrHistory() throws {
+    func testIncognitoSourceSavesProgressButHidesFromMainHistory() throws {
         let repo = try LibraryRepository.inMemory()
         repo.preferences = try isolatedDefaults()
         let manga = chapters(repo)
@@ -54,15 +54,29 @@ final class ReaderRepositoryTests: XCTestCase {
 
         repo.saveProgress(first, page: 9, pageCount: 10)
         repo.recordHistory(first)
+        XCTAssertEqual(first.lastPageRead, 9)
+        XCTAssertTrue(first.read)
+        XCTAssertNotNil(manga.lastReadAt)
+        XCTAssertTrue(repo.history().isEmpty)
+        XCTAssertEqual(repo.history(sourceId: "en.demo").count, 1)
+
+        Pref.incognitoSources.set([], in: repo.preferences)
+        XCTAssertEqual(repo.history().count, 1)
+    }
+
+    func testGlobalIncognitoStillSavesNothing() throws {
+        let repo = try LibraryRepository.inMemory()
+        repo.preferences = try isolatedDefaults()
+        let manga = chapters(repo)
+        let first = try XCTUnwrap(manga.chapters.first { $0.url == "/c/1" })
+        Pref.incognito.set(true, in: repo.preferences)
+
+        repo.saveProgress(first, page: 9, pageCount: 10)
+        repo.recordHistory(first)
         XCTAssertEqual(first.lastPageRead, 0)
         XCTAssertFalse(first.read)
         XCTAssertNil(manga.lastReadAt)
-        XCTAssertTrue(repo.history().isEmpty)
-
-        Pref.incognitoSources.set([], in: repo.preferences)
-        repo.saveProgress(first, page: 3, pageCount: 10)
-        XCTAssertEqual(first.lastPageRead, 3)
-        XCTAssertEqual(repo.history().count, 1)
+        XCTAssertTrue(repo.history(sourceId: "en.demo").isEmpty)
     }
 
     func testGlobalIncognitoCoversEverySource() throws {
