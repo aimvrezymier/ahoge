@@ -5,6 +5,7 @@ Times are local, `YYYY-MM-DD HH:MM`. One row per stage or ticket attempt.
 | Item | Model | Start | End | Minutes | Result | Notes |
 |---|---|---|---|---|---|---|
 | 01 | haiku | 2026-11-22 22:15 | 2026-11-22 22:18 | 3 | done | 0 fix rounds; ext commit 5810b27; review clean, no weak tests; verify partial (no type-checker in ahoge-extension, n/a per ticket); 8 mutations all red |
+| 02 | haiku | 2026-11-22 22:57 | 2026-11-22 22:59 | 2 | done | 0 fix rounds; 2 mutations red; 283/283; live check OK; live probe of the reported series: details + 57 chapters. Review clean; verify partial (no type-checker). |
 
 ## Summary
 - Total time: 4 min for implement, 2026-11-22 22:15 to 2026-11-22 22:19 (ticket 01: dev, own re-run of Done when, verify + review in parallel, final opus review). Earlier stages were not timed.

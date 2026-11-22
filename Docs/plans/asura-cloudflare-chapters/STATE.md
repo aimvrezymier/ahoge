@@ -1,7 +1,7 @@
 # State: asura-cloudflare-chapters
 
 - **Lane:** full
-- **Stage:** done
+- **Stage:** verify
 - **Branch:** yaaw/asura-cloudflare-chapters
 - **Base:** main
 
@@ -11,7 +11,7 @@ A gate is passed only when its line is ticked with a date. Fast lane marks spec 
 - [x] interrogate approved: 2026-11-22
 - [x] spec approved: 2026-11-22
 - [x] plan approved: 2026-11-22
-- [x] verify accepted by user: 2026-11-22
+- [ ] verify accepted by user: (reopened 2026-11-22, was 2026-11-22)
 - [x] retro done: 2026-11-22
 
 ## Log
@@ -28,3 +28,6 @@ A gate is passed only when its line is ticked with a date. Fast lane marks spec 
 - 2026-11-22 22:29: retro done: L1 saved to docs/agent/lessons.md; L2-L5 saved to yaaw (1129ef1, 0.1.12); stage → done. Still to do: push ahoge-extension when the user asks, then swap the default repository back on the phone
 - 2026-11-22 22:33: pushed on the user's request: ahoge-extension main rebased onto origin/main (16 new commits, none in sources/en/asurascans), so ticket 01 is now f4d7e41 (was 5810b27); after rebase npm test 281/281, build 131 sources, live check OK; publish.yml run pending
 - 2026-11-22 22:34: publish.yml run for f4d7e41 completed success; origin/repo is cca1301 (Publish f4d7e41) and its index.json lists en.asurascans 1.1.0
+- 2026-11-22 22:55: correction: shipped Asura 1.1.0 assuming a missing series always returns HTTP 404 → user found series where details fails with "undefined is not an object (evaluating 'd.description')" (The Roguish Guard in a Medieval Fantasy)
+- 2026-11-22 22:57: reopened: 25% of hashed-slug details responses wrap the series in data (live survey of 40 series); ticket 02 written (within R1-R2 scope); stage → implement
+- 2026-11-22 22:59: ticket 02 done (ahoge-extension 55da583, Asura 1.1.1); stage → verify. Not pushed
