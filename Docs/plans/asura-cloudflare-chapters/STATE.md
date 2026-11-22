@@ -1,14 +1,14 @@
 # State: asura-cloudflare-chapters
 
 - **Lane:** full
-- **Stage:** interrogate
+- **Stage:** spec
 - **Branch:** yaaw/asura-cloudflare-chapters
 - **Base:** main
 
 ## Gates
 A gate is passed only when its line is ticked with a date. Fast lane marks spec and plan as `n/a (fast lane)`.
 
-- [ ] interrogate approved:
+- [x] interrogate approved: 2026-11-22
 - [ ] spec approved:
 - [ ] plan approved:
 - [ ] verify accepted by user:
@@ -17,3 +17,4 @@ A gate is passed only when its line is ticked with a date. Fast lane marks spec 
 ## Log
 <!-- - YYYY-MM-DD HH:MM: <event> -->
 - 2026-11-22 21:42: feature created; full lane and slug approved by user (cause of chapters failing after the Cloudflare check not confirmed yet; listing uses api.asurascans.com, chapters scrape asurascans.com)
+- 2026-11-22 21:47: interrogate approved by user (Q1-Q6: move Asura details, chapters and pages to the JSON API in ahoge-extension, keep stored URLs, drop scraping, test over local Wi-Fi repo before any push); stage → spec

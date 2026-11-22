@@ -1,0 +1,24 @@
+# Decisions: asura-cloudflare-chapters
+
+## Request
+also a bug, in asurascans, (you can refer to the extension repo) that it fails to list chapters because of ccloudflair, it tells us to open in browser and click done when loaded, we did that, but ahoge still cant open it... the manga lists are there, the chapters are not,
+
+## Settled
+- Fact (Verified, ahoge-extension sources/en/asurascans/source.js): listing and search use `https://api.asurascans.com/api/series`. `details`, `chapters` and `pages` scrape `https://asurascans.com` pages and read their Astro island props.
+- Fact (Verified, curl from this PC on 2026-11-22 with Ahoge's iPhone UA): `asurascans.com/` returns 200, `asurascans.com/comics/...` and a chapter page return 403 with `cf-mitigated: challenge`. `api.asurascans.com` returns 200 with no challenge. The image CDN `cdn.asurascans.com` returns 200.
+- Fact (Verified, curl on 2026-11-22): the API has `GET /api/series/<slug>` (`series` object with title, description, cover, status, type, author, artist, genres), `GET /api/series/<slug>/chapters` (all chapters in one `data` array, no paging; each has number, slug, is_premium, early_access_until, published_at, created_at) and `GET /api/series/<slug>/chapters/<number>` (`chapter.pages[]` with url, width, height; plus is_locked, access_gate, unlock_time). All three accept both the plain slug and the hashed `public_url` slug (e.g. `overgeared-7ba78ec7`), so manga already in the library keep working.
+- Fact (Verified, ahoge Services/SourceManager.swift:21-37, Features/Shared/WebViewSheet.swift, SourceRuntime/HTTP/HTTPTransport.swift): Done copies every WKWebView cookie into HTTPCookieStorage.shared and into the jar of each running source. A newly created source seeds its jar from the stored cookies for its baseUrl. URLSession itself sends and stores no cookies. The web view uses the same User-Agent as sources.
+- Fact (Unknown): why the cleared session still fails after Done. Candidates: the clearance cookie is bound to more than the UA (TLS or header fingerprint), Done was tapped before `cf_clearance` was set, or the cookie is not sent. Finding out needs a logged run on the phone.
+- Fact (Verified, ahoge-extension README.md): sources reach the phone through `index.json` on the extension repo's `repo` branch on GitHub. `meta.json` version must be bumped when `source.js` changes. `npm test`, `npm run build` and `node scripts/check.mjs --only <id>` are the repo's checks.
+- Fact (Verified, ahoge Extensions/RepoClient.swift:30, project.yml:65-66): Ahoge accepts `http://` repository URLs and allows arbitrary loads, so a build served from this PC over Wi-Fi can be added as a repository.
+- Fact (Verified, ahoge Library/ChapterMerge.swift:23-29): a refreshed chapter list is matched to stored chapters by `url`, so read marks, progress and downloads carry over only when chapter URLs stay the same.
+
+- Q1 Fix approach: switch Asura details, chapters and pages to the JSON API now (extension-only change); the app's Cloudflare Done handoff failing is a separate bug for later. (rejected: fixing only the handoff; doing both in this feature)
+- Q2 Locked chapters: keep leaving out premium and early-access chapters, using the API's is_premium and early_access_until. (rejected: showing them)
+- Q3 Getting it on the phone: serve the extension build from this PC over Wi-Fi and add it in Ahoge as an http:// repository; push to the extension repo's repo branch only after the user confirms it works. (rejected: pushing straight away)
+- Q4 How it is confirmed: npm test with saved API responses as fixtures, plus node scripts/check.mjs --only en.asurascans against the live site, plus the user opening one series and one chapter on the phone. (rejected: none offered)
+
+- Q5 Keep stored URLs unchanged: manga URLs stay `/comics/<slug-hash>` and chapter URLs stay `/comics/<slug>/chapter/<n>`; the new code reads the slug and number back out of them to call the API. (rejected: new URL formats)
+- Q6 Remove the page scraping: the HTML scraping is deleted, with no fallback to the site pages. (rejected: keeping it as a fallback)
+
+## Open
