@@ -26,3 +26,5 @@ A gate is passed only when its line is ticked with a date. Fast lane marks spec 
 - 2026-11-22 22:20: correction: read "push the update now" as a GitHub push and started fast-forwarding ahoge-extension main to push it (stopped by the user before it ran; nothing pushed) → user meant getting the update onto the phone over Wi-Fi
 - 2026-11-22 22:26: verify accepted by user (Asura 1.1.0 from the local Wi-Fi repository works on the phone); stage → retro. Not pushed yet
 - 2026-11-22 22:29: retro done: L1 saved to docs/agent/lessons.md; L2-L5 saved to yaaw (1129ef1, 0.1.12); stage → done. Still to do: push ahoge-extension when the user asks, then swap the default repository back on the phone
+- 2026-11-22 22:33: pushed on the user's request: ahoge-extension main rebased onto origin/main (16 new commits, none in sources/en/asurascans), so ticket 01 is now f4d7e41 (was 5810b27); after rebase npm test 281/281, build 131 sources, live check OK; publish.yml run pending
+- 2026-11-22 22:34: publish.yml run for f4d7e41 completed success; origin/repo is cca1301 (Publish f4d7e41) and its index.json lists en.asurascans 1.1.0
