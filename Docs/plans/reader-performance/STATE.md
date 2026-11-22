@@ -25,3 +25,4 @@ A gate is passed only when its line is ticked with a date. Fast lane marks spec 
 - 2026-11-22 03:02: final review done: 1 high (log stops for good at the 5 MB cap), 4 medium, 2 low, 3 weak tests; saved in FINAL-REVIEW.md. Waiting for the user (compact, then continue).
 - 2026-11-22 17:36: logged session analysed (memory kill at 3368 MB; per-turn hitch 34 ms + 0.09 ms/item); user approved Q27-Q30 and tickets 06-09; 06 started
 - 2026-11-22 17:39: ticket 06 done, xtool release build exit 0; not installed on the phone yet
+- 2026-11-22 17:43: ticket 06 build (05ea80d) installed on the phone over Wi-Fi (xtool install --network, 35 s, Successfully installed); relay stopped. Next: user logs about 50 paged pages and shares the log
