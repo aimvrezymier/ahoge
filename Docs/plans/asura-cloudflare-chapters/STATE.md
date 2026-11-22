@@ -1,7 +1,7 @@
 # State: asura-cloudflare-chapters
 
 - **Lane:** full
-- **Stage:** verify
+- **Stage:** retro
 - **Branch:** yaaw/asura-cloudflare-chapters
 - **Base:** main
 
@@ -11,7 +11,7 @@ A gate is passed only when its line is ticked with a date. Fast lane marks spec 
 - [x] interrogate approved: 2026-11-22
 - [x] spec approved: 2026-11-22
 - [x] plan approved: 2026-11-22
-- [ ] verify accepted by user:
+- [x] verify accepted by user: 2026-11-22
 - [ ] retro done:
 
 ## Log
@@ -23,3 +23,5 @@ A gate is passed only when its line is ticked with a date. Fast lane marks spec 
 - 2026-11-22 22:14: plan approved by user (1 ticket); stage → implement
 - 2026-11-22 22:14: reconcile: OK (no done tickets; ticket branch is in ahoge-extension and not created yet)
 - 2026-11-22 22:19: implement done (01 → ahoge-extension 5810b27, docs 1d55642); full suite 256/256; final review 2 low; stage → verify
+- 2026-11-22 22:20: correction: read "push the update now" as a GitHub push and started fast-forwarding ahoge-extension main to push it (stopped by the user before it ran; nothing pushed) → user meant getting the update onto the phone over Wi-Fi
+- 2026-11-22 22:26: verify accepted by user (Asura 1.1.0 from the local Wi-Fi repository works on the phone); stage → retro. Not pushed yet

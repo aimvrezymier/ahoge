@@ -7,6 +7,6 @@ Times are local, `YYYY-MM-DD HH:MM`. One row per stage or ticket attempt.
 | 01 | haiku | 2026-11-22 22:15 | 2026-11-22 22:18 | 3 | done | 0 fix rounds; ext commit 5810b27; review clean, no weak tests; verify partial (no type-checker in ahoge-extension, n/a per ticket); 8 mutations all red |
 
 ## Summary
-- Total time: 16 min for implement (ticket 01: dev, own re-run of Done when, verify + review in parallel, final opus review). Earlier stages were not timed.
+- Total time: 4 min for implement, 2026-11-22 22:15 to 2026-11-22 22:19 (ticket 01: dev, own re-run of Done when, verify + review in parallel, final opus review). Earlier stages were not timed.
 - Slowest items: 01 (only ticket).
 - Escalations: none. Final review: 2 low findings (redundant `data &&` guard at source.js:113; pages parses the slug by hand instead of slugOf at source.js:111), no weak tests. Full suite 256/256.
