@@ -81,3 +81,10 @@ i wanna investigate some performance issue while reading... do everything you ca
 
 ## Open
 (none)
+
+## Fixes from the logged session (2026-11-22)
+Evidence: the session of 2026-11-21 19:01–20:19 ended in a memory kill (footprint 126 → 3368 MB, 8 MB left, about 4.3 MB per page read; two memory warnings emptied the image cache without lowering the footprint). Page turns cost about 34 ms plus about 0.09 ms per loaded item.
+- Q27 Order: 06 late-load guard plus leak counts first (the memory kill is the urgent problem), then 07 the pager split (the fixed per-turn cost), then 08 the three-chapter window, then 09 screen-width decoding and tiling. (rejected: windowing before the pager split)
+- Q28 Step 1 scope: the cancellation check before `image = loaded` plus counters; releasing on disappear already exists. (rejected: adding the release again)
+- Q29 Window trimming: only when the strip is at rest, as `scrollPosition(id:)` already tracked by ID and still jumped mid-scroll (reader-chapter-skip 01). (rejected: ID re-anchoring alone)
+- Q30 Where: tickets 06–09 in this feature, not a new one.
