@@ -1,7 +1,7 @@
 # State: source-history
 
 - **Lane:** fast
-- **Stage:** implement
+- **Stage:** verify
 - **Branch:** yaaw/source-history
 - **Base:** main
 
@@ -28,3 +28,4 @@ A gate is passed only when its line is ticked with a date. Fast lane marks spec 
 - 2026-11-22 23:19: ticket 03 fix round 1 (review): Privacy footer moved under Incognito mode by giving it its own section. My second fix (switch reads UserDefaults live) would not redraw, as Key.set publishes nothing (dev agent caught it); reverted in fix round 2
 - 2026-11-22 23:26: tickets 02-03 done; af1d783 build installed on the phone over Wi-Fi (19 s, Successfully installed); relay stopped; stage → verify. Open for the user: Q11 (main Clear all history and hidden incognito sources)
 - 2026-11-22 23:28: ticket 04 approved by user ("build it"); stage → implement
+- 2026-11-22 23:33: ticket 04 done; 4f19585 build installed on the phone over Wi-Fi (20 s, Successfully installed); relay stopped; stage → verify (tickets 01-04)
