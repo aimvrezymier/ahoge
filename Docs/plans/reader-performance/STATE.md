@@ -1,7 +1,7 @@
 # State: reader-performance
 
 - **Lane:** full
-- **Stage:** implement (tickets 06-09)
+- **Stage:** retro
 - **Branch:** yaaw/reader-performance
 - **Base:** main
 
@@ -11,7 +11,7 @@ A gate is passed only when its line is ticked with a date. Fast lane marks spec 
 - [x] interrogate approved: 2026-11-22
 - [x] spec approved: 2026-11-22
 - [x] plan approved: 2026-11-22
-- [ ] verify accepted by user:
+- [x] verify accepted by user: 2026-11-22
 - [ ] retro done:
 
 ## Log
@@ -26,3 +26,4 @@ A gate is passed only when its line is ticked with a date. Fast lane marks spec 
 - 2026-11-22 17:36: logged session analysed (memory kill at 3368 MB; per-turn hitch 34 ms + 0.09 ms/item); user approved Q27-Q30 and tickets 06-09; 06 started
 - 2026-11-22 17:39: ticket 06 done, xtool release build exit 0; not installed on the phone yet
 - 2026-11-22 17:43: ticket 06 build (05ea80d) installed on the phone over Wi-Fi (xtool install --network, 35 s, Successfully installed); relay stopped. Next: user logs about 50 paged pages and shares the log
+- 2026-11-22 21:42: verify accepted by user ("the reading perf is fixed") after ticket 06; tickets 07-09 left at ready, not built. Branch fast-forwarded into local main (458dcf2..d4df5a9, not pushed) and deleted; stage → retro
