@@ -1,6 +1,6 @@
 # 01 — History screen for one source
 
-- **Status:** todo
+- **Status:** done
 - **Blocked by:** none
 - **Change type:** logic
 - **Model:** sonnet  <!-- restructures HistoryView's NavigationStack so it can be pushed inside another tab, which haiku is likely to get wrong without a compiler loop -->
@@ -63,8 +63,8 @@ case .sourceHistory(let id): HistoryView(sourceId: id)
 6. Run the Done-when command.
 
 ## Done when
-- [ ] `wsl -d Ubuntu-24.04 --cd /mnt/c/Users/keean/Desktop/QuackyDev/projects/ahoge -- bash -lc "xtool dev build -c release"` exits 0, with no new warnings in the changed files.
-- [ ] Tests written, not run: there is no local XCTest runner and no CI by choice (reader-performance Q26). `grep -n "testHistoryAndClearCanBeLimitedToOneSource" Tests/AhogeTests/UpdatesHistoryTests.swift` prints one line.
+- [x] `wsl -d Ubuntu-24.04 --cd /mnt/c/Users/keean/Desktop/QuackyDev/projects/ahoge -- bash -lc "xtool dev build -c release"` exits 0, with no new warnings in the changed files.
+- [x] Tests written, not run: there is no local XCTest runner and no CI by choice (reader-performance Q26). `grep -n "testHistoryAndClearCanBeLimitedToOneSource" Tests/AhogeTests/UpdatesHistoryTests.swift` prints one line.
 ## User checks
 After the build is installed on the phone over Wi-Fi:
 1. Open Browse → Asura Scans. A clock button is in the toolbar. Tap it: History shows only Asura Scans titles, grouped by day.

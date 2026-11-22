@@ -77,6 +77,27 @@ final class UpdatesHistoryTests: XCTestCase {
         XCTAssertTrue(repo.history().isEmpty)
     }
 
+    func testHistoryAndClearCanBeLimitedToOneSource() throws {
+        let repo = try LibraryRepository.inMemory()
+        let one = repo.upsert(sourceId: "en.demo", url: "/m/1", title: "One", cover: "")
+        repo.applyChapters([chapter("/c/1", 1)], to: one)
+        let two = repo.upsert(sourceId: "en.other", url: "/m/2", title: "Two", cover: "")
+        repo.applyChapters([chapter("/d/1", 1)], to: two)
+        let c1 = try XCTUnwrap(one.chapters.first)
+        let d1 = try XCTUnwrap(two.chapters.first)
+
+        repo.recordHistory(c1, at: Date(timeIntervalSince1970: 100))
+        repo.recordHistory(d1, at: Date(timeIntervalSince1970: 200))
+        XCTAssertEqual(repo.history().map(\.chapter.url), ["/d/1", "/c/1"])
+        XCTAssertEqual(repo.history(sourceId: "en.demo").map(\.chapter.url), ["/c/1"])
+        XCTAssertTrue(repo.history(sourceId: "en.none").isEmpty)
+
+        repo.clearHistory(sourceId: "en.demo")
+        XCTAssertEqual(repo.history().map(\.chapter.url), ["/d/1"])
+        repo.clearHistory()
+        XCTAssertTrue(repo.history().isEmpty)
+    }
+
     func testResumeMovesOnOnceFinished() throws {
         let repo = try LibraryRepository.inMemory()
         let manga = repo.upsert(sourceId: "en.demo", url: "/m/1", title: "One", cover: "")

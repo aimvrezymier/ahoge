@@ -1,7 +1,7 @@
 # State: source-history
 
 - **Lane:** fast
-- **Stage:** plan
+- **Stage:** verify
 - **Branch:** yaaw/source-history
 - **Base:** main
 
@@ -18,3 +18,5 @@ A gate is passed only when its line is ticked with a date. Fast lane marks spec 
 <!-- - YYYY-MM-DD HH:MM: <event> -->
 - 2026-11-22 21:42: feature created; fast lane and slug approved by user (History section inside one source, filtering the existing history by sourceId; lane to recheck once the source screen is read). Queued after asura-cloudflare-chapters
 - 2026-11-22 22:34: interrogate approved by user (Q1-Q5: toolbar clock button opens the History screen filtered to the source, per-source clear, every source, repository tests + phone check); stage → plan (fast lane)
+- 2026-11-22 22:36: ticket 01 approved by user ("Yes, build it"); stage → implement. asura-cloudflare-chapters docs fast-forwarded into local main and its branch deleted; yaaw/source-history created from main. reconcile: OK (no done tickets)
+- 2026-11-22 22:49: ticket 01 done; build exit 0, 0 warnings in changed files; review clean; verify partial (tests not runnable); stage → verify

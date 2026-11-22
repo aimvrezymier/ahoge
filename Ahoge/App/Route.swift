@@ -19,6 +19,8 @@ enum Route: Hashable {
     case migrateTitles(String)
     /// Updates > Upcoming: when the next library update checks each title.
     case upcoming
+    /// One source's history (the clock button on a source screen).
+    case sourceHistory(String)
 }
 
 struct RouteView: View {
@@ -36,6 +38,7 @@ struct RouteView: View {
         case .migrateSources: MigrateSourcesView()
         case .migrateTitles(let id): MigrateTitlesView(sourceId: id)
         case .upcoming: UpcomingView()
+        case .sourceHistory(let id): HistoryView(sourceId: id)
         }
     }
 }

@@ -13,69 +13,89 @@ struct HistoryView: View {
     @State private var confirmRemove = false
     @State private var confirmClear = false
 
+    let sourceId: String?
+
+    init(sourceId: String? = nil) {
+        self.sourceId = sourceId
+    }
+
     var body: some View {
-        let available = downloadedOnly ? entries.filter { downloads.downloadedCount(mangaKey: $0.manga.key) > 0 } : entries
-        let shown = search.isEmpty ? available : available.filter { $0.manga.title.localizedCaseInsensitiveContains(search) }
-        NavigationStack(path: navigator.binding(for: .history)) {
-            List {
-                ForEach(DateGrouping.group(shown, by: \.lastRead), id: \.day) { group in
-                    Section {
-                        ForEach(group.items) { entry in
-                            HistoryRow(entry: entry, headers: referer(entry.manga), open: { navigator.push(.manga(entry.manga.ref)) }, resume: { resume(entry) }) {
-                                target = entry
-                                confirmRemove = true
-                            }
-                        }
-                    } header: {
-                        Text(group.title)
-                    }
-                    .themedRows(plain: true)
-                }
+        if sourceId == nil {
+            NavigationStack(path: navigator.binding(for: .history)) {
+                content
+                    .navigationDestination(for: Route.self) { RouteView(route: $0) }
+                    // Reading from another tab changes history; reload whenever this tab shows.
+                    // On iPad a hidden tab never disappears, so selecting it counts as showing.
+                    .onChange(of: navigator.tab, initial: true) { _, t in if t == .history { reload() } }
             }
-            .listStyle(.plain)
-            .overlay {
-                if entries.isEmpty {
-                    ContentUnavailableView("Nothing read recently", systemImage: "clock.arrow.circlepath", description: Text("Chapters you read show up here."))
-                } else if shown.isEmpty {
-                    ContentUnavailableView.search(text: search)
-                }
-            }
-            .navigationTitle("History")
-            .searchable(text: $search)
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button("Clear history", systemImage: "trash") { confirmClear = true }
-                        .disabled(entries.isEmpty)
-                }
-            }
-            .confirmationDialog("Remove from history?", isPresented: $confirmRemove, titleVisibility: .visible, presenting: target) { entry in
-                Button("Remove this chapter", role: .destructive) {
-                    repo.removeHistory(chapterKey: entry.chapter.key)
-                    reload()
-                }
-                Button("Remove all of \(entry.manga.title)", role: .destructive) {
-                    repo.removeHistory(mangaKey: entry.manga.key)
-                    reload()
-                }
-            }
-            .confirmationDialog("Clear all history?", isPresented: $confirmClear, titleVisibility: .visible) {
-                Button("Clear history", role: .destructive) {
-                    repo.clearHistory()
-                    reload()
-                }
-            } message: {
-                Text("Read progress stays as it is.")
-            }
-            .themedScreen()
-            .navigationDestination(for: Route.self) { RouteView(route: $0) }
-            .onChange(of: navigator.reader?.id) { _, open in if open == nil { reload() } }
-            // Reading from another tab changes history; reload whenever this tab shows.
-            // On iPad a hidden tab never disappears, so selecting it counts as showing.
-            .onChange(of: navigator.tab, initial: true) { _, t in if t == .history { reload() } }
+        } else {
+            // Pushed onto the source's tab, which already has a stack and the route destination.
+            content
+                .onAppear { reload() }
         }
     }
 
-    private func reload() { entries = repo.history() }
+    private var sourceName: String {
+        sourceId.flatMap { sources.installed($0)?.name } ?? "this source"
+    }
+
+    private var content: some View {
+        let available = downloadedOnly ? entries.filter { downloads.downloadedCount(mangaKey: $0.manga.key) > 0 } : entries
+        let shown = search.isEmpty ? available : available.filter { $0.manga.title.localizedCaseInsensitiveContains(search) }
+        return List {
+            ForEach(DateGrouping.group(shown, by: \.lastRead), id: \.day) { group in
+                Section {
+                    ForEach(group.items) { entry in
+                        HistoryRow(entry: entry, headers: referer(entry.manga), open: { navigator.push(.manga(entry.manga.ref)) }, resume: { resume(entry) }) {
+                            target = entry
+                            confirmRemove = true
+                        }
+                    }
+                } header: {
+                    Text(group.title)
+                }
+                .themedRows(plain: true)
+            }
+        }
+        .listStyle(.plain)
+        .overlay {
+            if entries.isEmpty {
+                ContentUnavailableView("Nothing read recently", systemImage: "clock.arrow.circlepath", description: Text("Chapters you read show up here."))
+            } else if shown.isEmpty {
+                ContentUnavailableView.search(text: search)
+            }
+        }
+        .navigationTitle("History")
+        .searchable(text: $search)
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Button("Clear history", systemImage: "trash") { confirmClear = true }
+                    .disabled(entries.isEmpty)
+            }
+        }
+        .confirmationDialog("Remove from history?", isPresented: $confirmRemove, titleVisibility: .visible, presenting: target) { entry in
+            Button("Remove this chapter", role: .destructive) {
+                repo.removeHistory(chapterKey: entry.chapter.key)
+                reload()
+            }
+            Button("Remove all of \(entry.manga.title)", role: .destructive) {
+                repo.removeHistory(mangaKey: entry.manga.key)
+                reload()
+            }
+        }
+        .confirmationDialog(sourceId == nil ? "Clear all history?" : "Clear \(sourceName) history?", isPresented: $confirmClear, titleVisibility: .visible) {
+            Button("Clear history", role: .destructive) {
+                repo.clearHistory(sourceId: sourceId)
+                reload()
+            }
+        } message: {
+            Text("Read progress stays as it is.")
+        }
+        .themedScreen()
+        .onChange(of: navigator.reader?.id) { _, open in if open == nil { reload() } }
+    }
+
+    private func reload() { entries = repo.history(sourceId: sourceId) }
 
     /// The same chapter until it is finished, then the next; the last chapter again when none is newer.
     private func resume(_ entry: HistoryEntry) {

@@ -35,18 +35,19 @@ extension LibraryRepository {
     }
 
     /// One entry per manga — its latest chapter — newest first.
-    func history() -> [HistoryEntry] {
+    func history(sourceId: String? = nil) -> [HistoryEntry] {
         let rows = (try? db.read { db in
             // With a single MAX(), SQLite takes the other columns from the row holding the maximum.
             try Row.fetchAll(db, sql: "SELECT chapterKey, mangaKey, MAX(lastRead) AS lastRead FROM history GROUP BY mangaKey ORDER BY lastRead DESC")
         }) ?? []
-        return rows.compactMap { row in
+        let entries: [HistoryEntry] = rows.compactMap { row in
             let chapterKey: String = row["chapterKey"]
             guard let manga = manga(key: row["mangaKey"]),
                   let chapter = manga.chapters.first(where: { $0.key == chapterKey }),
                   let lastRead = row["lastRead"] as Date? else { return nil }
             return HistoryEntry(manga: manga, chapter: chapter, lastRead: lastRead)
         }
+        return entries.filter { sourceId == nil || $0.manga.sourceId == sourceId }
     }
 
     func removeHistory(chapterKey: String) {
@@ -59,9 +60,13 @@ extension LibraryRepository {
         write { try $0.execute(sql: "DELETE FROM history WHERE mangaKey = ?", arguments: [mangaKey]) }
     }
 
-    func clearHistory() {
+    func clearHistory(sourceId: String? = nil) {
         objectWillChange.send()
-        write { try $0.execute(sql: "DELETE FROM history") }
+        guard let sourceId else {
+            write { try $0.execute(sql: "DELETE FROM history") }
+            return
+        }
+        write { try $0.execute(sql: "DELETE FROM history WHERE mangaKey IN (SELECT key FROM manga WHERE sourceId = ?)", arguments: [sourceId]) }
     }
 }
 

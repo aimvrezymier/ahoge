@@ -1,0 +1,12 @@
+# Run log: source-history
+
+Times are local, `YYYY-MM-DD HH:MM`. One row per stage or ticket attempt.
+
+| Item | Model | Start | End | Minutes | Result | Notes |
+|---|---|---|---|---|---|---|
+| 01 | sonnet | 2026-11-22 22:36 | 2026-11-22 22:49 | 13 | done | 0 fix rounds. xtool release build exit 0; forced recompile shows 0 warnings in changed files. Test written, not run (no XCTest runner, reader-performance Q26), so no RED or mutations. Verify partial (probes by reading all pass). Review clean, no weak tests. |
+
+## Summary
+- Total time: 13 min for implement, 2026-11-22 22:36 to 2026-11-22 22:49
+- Slowest items: 01 (only ticket); most of it was two xtool builds (387 s by the dev agent, then a forced recompile).
+- Escalations: none.

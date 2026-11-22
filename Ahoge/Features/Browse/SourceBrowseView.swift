@@ -178,6 +178,10 @@ struct SourceBrowseView: View {
         .refreshable { await model.reload(fetch) }
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
+                NavigationLink(value: Route.sourceHistory(model.sourceId)) { Image(systemName: "clock.arrow.circlepath") }
+                    .accessibilityLabel("History")
+            }
+            ToolbarItem(placement: .topBarTrailing) {
                 Menu {
                     Picker("Display", selection: $displayMode) {
                         ForEach([LibraryDisplayMode.compact, .comfortable, .list]) { Text($0.label).tag($0.rawValue) }
