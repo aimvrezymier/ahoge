@@ -41,4 +41,9 @@ also a bug, in asurascans, (you can refer to the extension repo) that it fails t
 - Fact (Verified, curl 2026-11-22): a locked chapter returns HTTP 200 from `chapters/<n>` with `is_locked: true`, `unlock_time` set and `chapter.pages` empty (`series/the-hero-returns/chapters/180`).
 - Fact (Verified, keiyoushi AsuraScans Dto.kt `PageDto`, read 2026-11-22): scrambled pages from this API carry `tiles`, `tile_cols` and `tile_rows`.
 
+- Fact (Verified, live API 2026-11-22): for 12 of 40 popular/latest series, every chapter's `created_at` and `published_at` fall on 2026-11-22 (or 16 and 22 Nov), e.g. Eleceed (412 chapters), The Roguish Guard (57). The chapter endpoint has the same dates and no other date field; the series' own `created_at` is 2026-11-14. Other series (Overgeared, Damn Reincarnation) have real past dates. So Asura's API has no real release date for those series.
+- Fact (Verified, ahoge Library/ChapterMerge.swift:32): a refresh replaces each stored chapter date with the fetched one, so dates saved earlier are overwritten too.
+- Fact (Verified): the series detail response can be wrapped in `data` for plain slugs too, not only hashed ones (seen for the-roguish-guard-in-a-medieval-fantasy on 2026-11-22). Ticket 02 handles both.
+
 ## Open
+- Q13 Chapter dates when Asura has none (asked 2026-11-22)
