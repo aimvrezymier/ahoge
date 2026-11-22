@@ -1,14 +1,14 @@
 # State: source-history
 
 - **Lane:** fast
-- **Stage:** interrogate
+- **Stage:** plan
 - **Branch:** yaaw/source-history
 - **Base:** main
 
 ## Gates
 A gate is passed only when its line is ticked with a date. Fast lane marks spec and plan as `n/a (fast lane)`.
 
-- [ ] interrogate approved: (reopened 2026-11-22, was 2026-11-22)
+- [x] interrogate approved: 2026-11-22 (round 2)
 - [x] spec approved: n/a (fast lane)
 - [x] plan approved: n/a (fast lane)
 - [ ] verify accepted by user:
@@ -22,3 +22,4 @@ A gate is passed only when its line is ticked with a date. Fast lane marks spec 
 - 2026-11-22 22:49: ticket 01 done; build exit 0, 0 warnings in changed files; review clean; verify partial (tests not runnable); stage → verify
 - 2026-11-22 22:52: 764db87 build installed on the phone over Wi-Fi (xtool install --network, 26 s, Successfully installed) after restarting a stale usbmux relay; relay stopped. Waiting for the user checks
 - 2026-11-22 22:58: correction: built source history as a plain filter, with incognito sources recording nothing → user wants incognito sources to keep their history, shown only in that source's History and hidden from the main History tab. Interrogate reopened (round 2); ticket 01 stays done
+- 2026-11-22 23:00: interrogate round 2 approved by user (Q6-Q10, incognito sources); stage → plan (fast lane)
