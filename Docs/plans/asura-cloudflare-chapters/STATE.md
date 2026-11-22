@@ -1,7 +1,7 @@
 # State: asura-cloudflare-chapters
 
 - **Lane:** full
-- **Stage:** retro
+- **Stage:** done
 - **Branch:** yaaw/asura-cloudflare-chapters
 - **Base:** main
 
@@ -12,7 +12,7 @@ A gate is passed only when its line is ticked with a date. Fast lane marks spec 
 - [x] spec approved: 2026-11-22
 - [x] plan approved: 2026-11-22
 - [x] verify accepted by user: 2026-11-22
-- [ ] retro done:
+- [x] retro done: 2026-11-22
 
 ## Log
 <!-- - YYYY-MM-DD HH:MM: <event> -->
@@ -25,3 +25,4 @@ A gate is passed only when its line is ticked with a date. Fast lane marks spec 
 - 2026-11-22 22:19: implement done (01 → ahoge-extension 5810b27, docs 1d55642); full suite 256/256; final review 2 low; stage → verify
 - 2026-11-22 22:20: correction: read "push the update now" as a GitHub push and started fast-forwarding ahoge-extension main to push it (stopped by the user before it ran; nothing pushed) → user meant getting the update onto the phone over Wi-Fi
 - 2026-11-22 22:26: verify accepted by user (Asura 1.1.0 from the local Wi-Fi repository works on the phone); stage → retro. Not pushed yet
+- 2026-11-22 22:29: retro done: L1 saved to docs/agent/lessons.md; L2-L5 saved to yaaw (1129ef1, 0.1.12); stage → done. Still to do: push ahoge-extension when the user asks, then swap the default repository back on the phone
