@@ -2,6 +2,36 @@ import UIKit
 import Darwin
 import os
 
+/// Page images handed to reader page views and the zoom views showing them, held weakly, so the
+/// performance log can count those still alive: images alive but no longer in the cache are held
+/// by something other than the cache.
+@MainActor
+enum ShownPages {
+    private final class Entry {
+        weak var image: UIImage?
+        init(_ image: UIImage) { self.image = image }
+    }
+
+    private static var images: [String: Entry] = [:]
+    private static let zoomViews = NSHashTable<UIView>.weakObjects()
+
+    static func register(_ image: UIImage, key: String) { images[key] = Entry(image) }
+
+    static func registerZoomView(_ view: UIView) { zoomViews.add(view) }
+
+    /// Images still alive, those of them still in `ImageMemoryCache` under their key, and zoom views alive.
+    static func counts() -> (alive: Int, cached: Int, zoomViews: Int) {
+        images = images.filter { $0.value.image != nil }
+        let cached = images.filter { ImageMemoryCache.shared[$0.key] === $0.value.image }.count
+        return (images.count, cached, zoomViews.allObjects.count)
+    }
+
+    static func reset() {
+        images.removeAll()
+        zoomViews.removeAllObjects()
+    }
+}
+
 /// While the reader is open and logging is on: long frames, hitch ms/s while scrolling, memory
 /// every 5 s and on memory warnings, all to PerfLog.
 @MainActor

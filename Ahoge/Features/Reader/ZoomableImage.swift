@@ -80,6 +80,7 @@ final class ZoomingImageView: UIScrollView, UIScrollViewDelegate {
         let singleTap = UITapGestureRecognizer(target: self, action: #selector(singleTapped(_:)))
         singleTap.require(toFail: doubleTap)
         addGestureRecognizer(singleTap)
+        ShownPages.registerZoomView(self)
     }
 
     required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }

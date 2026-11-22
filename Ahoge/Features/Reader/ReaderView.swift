@@ -187,7 +187,9 @@ struct ReaderView: View {
                 perfMonitor.start()
             } else {
                 let monitor = ReaderPerfMonitor(context: { [model] in
-                    "decodes \(ImageLoader.decodes.count) items \(model.items.count) chapters \(model.sections.count)"
+                    let shown = ShownPages.counts()
+                    return "decodes \(ImageLoader.decodes.count) items \(model.items.count) chapters \(model.sections.count)"
+                        + " shown \(shown.alive) cached \(shown.cached) views \(shown.zoomViews)"
                 })
                 monitor.start()
                 perfMonitor = monitor

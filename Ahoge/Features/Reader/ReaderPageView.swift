@@ -104,10 +104,14 @@ struct ReaderPageView: View {
                 } else {
                     try await ImageLoader.shared.image(page.url, headers: page.headers, transform: transform, label: logLabel)
                 }
+                // Cancelled means the page left the screen while loading: taking the image now would
+                // keep it off screen, where `.onDisappear` has already let go.
+                guard !Task.isCancelled else { return }
                 if loaded.size.height > 0 { PageAspect.known[key] = loaded.size.width / loaded.size.height }
                 if let size = ImageMemoryCache.shared.size(of: page.url) { onSize(size) }
                 image = loaded
                 loadedKey = key
+                ShownPages.register(loaded, key: key)
             } catch {
                 failed = true
             }
@@ -115,11 +119,16 @@ struct ReaderPageView: View {
         // Off screen the view lets go of its image, so the cache's evictions free memory; back on
         // screen it takes it from the cache, or the task above loads it again.
         .onAppear {
-            guard image == nil else { return }
             let key = cacheKey
+            if let image {
+                // Taken from the cache in `init`.
+                ShownPages.register(image, key: key)
+                return
+            }
             if let cached = ImageMemoryCache.shared[key] {
                 image = cached
                 loadedKey = key
+                ShownPages.register(cached, key: key)
             } else {
                 shown = false
             }
