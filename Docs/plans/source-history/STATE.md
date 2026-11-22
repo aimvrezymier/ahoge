@@ -1,7 +1,7 @@
 # State: source-history
 
 - **Lane:** fast
-- **Stage:** implement
+- **Stage:** verify
 - **Branch:** yaaw/source-history
 - **Base:** main
 
@@ -26,3 +26,4 @@ A gate is passed only when its line is ticked with a date. Fast lane marks spec 
 - 2026-11-22 23:02: tickets 02 and 03 approved by user ("Yes, build both"), including the "Nothing read from this source yet." line; stage → implement
 - 2026-11-22 23:13: ticket 03 deviation: Done-when grep also matched 3 comments outside Files. 2 are stale since ticket 02 (SourcesView.swift:150, LibraryRepository+Reader.swift:24); ticket amended to fix them and narrow the grep; Preferences.swift:140 is correct and stays
 - 2026-11-22 23:19: ticket 03 fix round 1 (review): Privacy footer moved under Incognito mode by giving it its own section. My second fix (switch reads UserDefaults live) would not redraw, as Key.set publishes nothing (dev agent caught it); reverted in fix round 2
+- 2026-11-22 23:26: tickets 02-03 done; af1d783 build installed on the phone over Wi-Fi (19 s, Successfully installed); relay stopped; stage → verify. Open for the user: Q11 (main Clear all history and hidden incognito sources)
