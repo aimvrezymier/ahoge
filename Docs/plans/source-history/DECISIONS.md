@@ -24,8 +24,11 @@ in the source only history feature, i wanna override it with the incognito, purp
 - Fact (Verified, Features/More/StatisticsView.swift:10): Statistics adds up `timeRead` from the history table, so any history recorded for a source would count there.
 - Fact (Verified): ticket 01 (per-source History screen, 764db87) is built and installed on the phone, but it has not been accepted yet.
 
+- Q6 What an incognito source records: history and reading progress as normal (history row, reading time, last page, read marks, lastReadAt); the source is only hidden from the main History tab. (rejected: history only, with progress still not saved)
+- Q8 How the main History hides a source: by the current per-source incognito list, at display time, with no schema change. Turning incognito off for a source shows its history in the main History again. (rejected: tagging rows as incognito when recorded)
+- Q9 Statistics and the Library "Last read" sort: reading time of incognito sources is left out of Statistics; the Library "Last read" sort still uses them. (rejected: none offered)
+- Q7 Global Incognito mode (user answer, round 2): "I wanna add a toggle on this incognito too, idk where to put it thats easier for user to understant that theres 2 types of incognito, source only and the global". Ambiguous; follow-up Q10.
+
+- Q10 The new incognito toggle (answers Q7): a per-source "Incognito for this source" switch at the top of the source's own History screen, worded "Keep this source's history here only. It won't show in the main History." Global "Incognito mode" in More stays as it is (saves nothing) with a clearer footer: "Saves nothing for any source. To keep a source's history to itself, use incognito in that source." The existing per-source switches (Extension details, Sources long-press menu) stay, with the Extension details footer updated to the new behaviour. (rejected: a "save nothing / keep history inside each source" choice inside the global switch)
+
 ## Open
-- Q6 What an incognito source records (asked in round 2)
-- Q7 Global Incognito mode (asked in round 2)
-- Q8 How the main History hides a source (asked in round 2)
-- Q9 Statistics and the Library "Last read" sort (asked in round 2)
