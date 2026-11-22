@@ -21,4 +21,13 @@ also a bug, in asurascans, (you can refer to the extension repo) that it fails t
 - Q5 Keep stored URLs unchanged: manga URLs stay `/comics/<slug-hash>` and chapter URLs stay `/comics/<slug>/chapter/<n>`; the new code reads the slug and number back out of them to call the API. (rejected: new URL formats)
 - Q6 Remove the page scraping: the HTML scraping is deleted, with no fallback to the site pages. (rejected: keeping it as a fallback)
 
+- Test seams (spec, agreed): (1) `loadSource(script, { fetchImpl })` from runtime/host.mjs, used by a new sources/en/asurascans/asurascans.test.mjs in the pattern of sources/en/mangadex/mangadex.test.mjs; (2) `node scripts/check.mjs --only en.asurascans` against the live site. No app-side seam: no Swift change.
+- Q7 Version bump: meta.json goes from 1.0.0 to 1.1.0. (rejected: 2.0.0)
+- Q8 Error messages: pages keeps "This chapter is premium on Asura Scans" (API marks the chapter locked or returns no pages) and "This chapter uses scrambled images, which Ahoge can't show yet" (a page comes back as tiles). (rejected: dropping the tiles check)
+- Q9 Chapter date: stays `created_at`. (rejected: published_at)
+- Q10 Details output: same fields as today: title, cover, author, artist, description as plain text, genres with the type (Manhwa/Manhua/Manga) first, status mapped the same way (dropped/axed → cancelled). (rejected: none offered)
+- Q11 Test data: short excerpts of the real API responses captured on 2026-11-22, inline in the test file like the MangaDex test. (rejected: separate fixture files)
+- Q12 Out of scope: the app's Cloudflare Done handoff bug (deferred), showing premium or early-access chapters (refused), pushing to the repo branch before the user confirms on the phone (deferred until then), per-source history (separate feature source-history), any change to Ahoge's Swift code. Nothing else.
+- Chapter names (spec self-check, approved with the PRD): stay `Chapter <n>` plus ` - <title>` when there is one, as today. (rejected: none offered)
+
 ## Open
