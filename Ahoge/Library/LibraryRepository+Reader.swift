@@ -21,7 +21,7 @@ extension LibraryRepository {
         }) ?? []
     }
 
-    /// Incognito: the global switch, or this source's own. Reading then saves no progress or history.
+    /// Incognito: the global switch, or this source's own. Only used to leave the title out of the saved navigation snapshot.
     func isIncognito(sourceId: String) -> Bool {
         Pref.incognito.value(in: preferences) || Pref.incognitoSources.value(in: preferences).contains(sourceId)
     }

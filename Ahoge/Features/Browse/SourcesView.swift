@@ -147,7 +147,7 @@ struct SourcesView: View {
         Pref.pinnedSources.set(pinned)
     }
 
-    /// Reading this source saves no progress or history, whatever the global incognito switch says.
+    /// Per-source incognito: the source keeps its history, but stays out of the main History and Statistics.
     private func toggleIncognito(_ id: String) {
         if let index = incognito.firstIndex(of: id) { incognito.remove(at: index) } else { incognito.append(id) }
         Pref.incognitoSources.set(incognito)

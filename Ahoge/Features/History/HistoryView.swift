@@ -12,6 +12,7 @@ struct HistoryView: View {
     @State private var target: HistoryEntry?
     @State private var confirmRemove = false
     @State private var confirmClear = false
+    @State private var incognito = false
 
     let sourceId: String?
 
@@ -31,7 +32,10 @@ struct HistoryView: View {
         } else {
             // Pushed onto the source's tab, which already has a stack and the route destination.
             content
-                .onAppear { reload() }
+                .onAppear {
+                    reload()
+                    if let sourceId { incognito = Pref.incognitoSources.value().contains(sourceId) }
+                }
         }
     }
 
@@ -43,6 +47,22 @@ struct HistoryView: View {
         let available = downloadedOnly ? entries.filter { downloads.downloadedCount(mangaKey: $0.manga.key) > 0 } : entries
         let shown = search.isEmpty ? available : available.filter { $0.manga.title.localizedCaseInsensitiveContains(search) }
         return List {
+            if sourceId != nil {
+                Section {
+                    Toggle(isOn: Binding(get: { incognito }, set: { setIncognito($0) })) {
+                        Label("Incognito for this source", systemImage: "eyeglasses")
+                    }
+                } footer: {
+                    Text("Keep this source's history here only. It won't show in the main History.")
+                }
+                .themedRows(plain: true)
+                if entries.isEmpty {
+                    Section {
+                        Text("Nothing read from this source yet.").foregroundStyle(.secondary)
+                    }
+                    .themedRows(plain: true)
+                }
+            }
             ForEach(DateGrouping.group(shown, by: \.lastRead), id: \.day) { group in
                 Section {
                     ForEach(group.items) { entry in
@@ -60,7 +80,9 @@ struct HistoryView: View {
         .listStyle(.plain)
         .overlay {
             if entries.isEmpty {
-                ContentUnavailableView("Nothing read recently", systemImage: "clock.arrow.circlepath", description: Text("Chapters you read show up here."))
+                if sourceId == nil {
+                    ContentUnavailableView("Nothing read recently", systemImage: "clock.arrow.circlepath", description: Text("Chapters you read show up here."))
+                }
             } else if shown.isEmpty {
                 ContentUnavailableView.search(text: search)
             }
@@ -96,6 +118,15 @@ struct HistoryView: View {
     }
 
     private func reload() { entries = repo.history(sourceId: sourceId) }
+
+    private func setIncognito(_ on: Bool) {
+        guard let sourceId else { return }
+        incognito = on
+        var ids = Pref.incognitoSources.value()
+        ids.removeAll { $0 == sourceId }
+        if on { ids.append(sourceId) }
+        Pref.incognitoSources.set(ids)
+    }
 
     /// The same chapter until it is finished, then the next; the last chapter again when none is newer.
     private func resume(_ entry: HistoryEntry) {

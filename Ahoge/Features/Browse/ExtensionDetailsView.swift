@@ -65,7 +65,7 @@ struct ExtensionDetailsView: View {
                     Label("Incognito for this source", systemImage: "eyeglasses")
                 }
             } footer: {
-                Text("Reading this source saves no progress or history.")
+                Text("Keep this source's history in the source only. It won't show in the main History.")
             }
             .themedRows()
 

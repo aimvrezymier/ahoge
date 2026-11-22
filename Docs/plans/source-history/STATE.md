@@ -24,3 +24,5 @@ A gate is passed only when its line is ticked with a date. Fast lane marks spec 
 - 2026-11-22 22:58: correction: built source history as a plain filter, with incognito sources recording nothing → user wants incognito sources to keep their history, shown only in that source's History and hidden from the main History tab. Interrogate reopened (round 2); ticket 01 stays done
 - 2026-11-22 23:00: interrogate round 2 approved by user (Q6-Q10, incognito sources); stage → plan (fast lane)
 - 2026-11-22 23:02: tickets 02 and 03 approved by user ("Yes, build both"), including the "Nothing read from this source yet." line; stage → implement
+- 2026-11-22 23:13: ticket 03 deviation: Done-when grep also matched 3 comments outside Files. 2 are stale since ticket 02 (SourcesView.swift:150, LibraryRepository+Reader.swift:24); ticket amended to fix them and narrow the grep; Preferences.swift:140 is correct and stays
+- 2026-11-22 23:19: ticket 03 fix round 1 (review): Privacy footer moved under Incognito mode by giving it its own section. My second fix (switch reads UserDefaults live) would not redraw, as Key.set publishes nothing (dev agent caught it); reverted in fix round 2

@@ -119,10 +119,18 @@ struct MoreView: View {
                 }
                 .themedRows()
 
-                Section("Privacy") {
+                Section {
                     Toggle(isOn: $incognito) {
                         Label { Text("Incognito mode") } icon: { SettingsIcon(systemName: "eyeglasses", color: .gray) }
                     }
+                } header: {
+                    Text("Privacy")
+                } footer: {
+                    Text("Saves nothing for any source. To keep a source's history to itself, use incognito in that source.")
+                }
+                .themedRows()
+
+                Section {
                     Toggle(isOn: $secureScreen) {
                         Label { Text("Hide content in app switcher") } icon: { SettingsIcon(systemName: "lock.shield.fill", color: .green) }
                     }
