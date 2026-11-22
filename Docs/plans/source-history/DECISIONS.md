@@ -16,4 +16,16 @@ i want to add a new feature adding a history on each sources, eg, asurascans, th
 - Q4 Which sources: every source, including the Local (folder) source. (rejected: none offered)
 - Q5 How it is confirmed: repository tests for the per-source list and the per-source clear, next to UpdatesHistoryTests, plus an xtool build installed over Wi-Fi where the user opens a source's history on the phone. (rejected: none offered)
 
+## Request (round 2, 2026-11-22)
+in the source only history feature, i wanna override it with the incognito, purpose oif the source only history is to only check history on that source (because i dont want to see that history on my main history section) and only on that source...
+
+- Fact (Verified, Library/LibraryRepository+Reader.swift:25-27): `isIncognito(sourceId:)` is true when global Incognito mode is on (More) or the source is in the per-source incognito list (Extension details, or the Sources list's long-press menu).
+- Fact (Verified, LibraryRepository+History.swift:21 and :76, LibraryRepository.swift:295): while incognito applies, Ahoge records no history row, no reading time and no reading progress (last page, read mark, the manga's lastReadAt). AppNavigator.swift:130 also leaves the title out of the saved navigation snapshot.
+- Fact (Verified, Features/More/StatisticsView.swift:10): Statistics adds up `timeRead` from the history table, so any history recorded for a source would count there.
+- Fact (Verified): ticket 01 (per-source History screen, 764db87) is built and installed on the phone, but it has not been accepted yet.
+
 ## Open
+- Q6 What an incognito source records (asked in round 2)
+- Q7 Global Incognito mode (asked in round 2)
+- Q8 How the main History hides a source (asked in round 2)
+- Q9 Statistics and the Library "Last read" sort (asked in round 2)
