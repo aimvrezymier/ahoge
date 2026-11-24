@@ -5,6 +5,8 @@ final class ScriptSource: MangaSource {
     /// The methods `hasMethod` is asked about.
     static let probedMethods = ["preferences", "filters"]
     let host: JSHost
+    /// Called once each time a call ends with `SourceError.timeout`, before the error is thrown.
+    var onTimeout: (() -> Void)?
 
     var hasPreferences: Bool { host.hasMethod("preferences") }
 
@@ -49,7 +51,13 @@ final class ScriptSource: MangaSource {
     func pages(url: String) async throws -> [SourcePage] { try await call("pages", [url]) }
 
     private func call<T: Decodable>(_ method: String, _ arguments: [Any]) async throws -> T {
-        let data = try await host.call(method, arguments)
+        let data: Data
+        do {
+            data = try await host.call(method, arguments)
+        } catch let error as SourceError {
+            if case .timeout = error { onTimeout?() }
+            throw error
+        }
         do {
             return try JSONDecoder().decode(T.self, from: data)
         } catch {

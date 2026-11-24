@@ -3,7 +3,7 @@ import XCTest
 
 @MainActor
 final class SourceManagerTests: XCTestCase {
-    func testCachesUntilScriptChangesAndReportsMissing() async throws {
+    private func makeManager() async throws -> SourceManager {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         let script = "var source = { popular: async function () { return { manga: [], hasNextPage: false }; } };"
         let index = """
@@ -17,7 +17,11 @@ final class SourceManagerTests: XCTestCase {
         try await store.addRepo("https://r.test/index.json")
         try await store.install(try XCTUnwrap(store.rows().first?.source), from: "https://r.test/index.json")
 
-        let manager = SourceManager(extensions: store)
+        return SourceManager(extensions: store)
+    }
+
+    func testCachesUntilScriptChangesAndReportsMissing() async throws {
+        let manager = try await makeManager()
         let first = try await manager.source("en.demo")
         let again = try await manager.source("en.demo")
         XCTAssertTrue(again === first)
@@ -29,5 +33,24 @@ final class SourceManagerTests: XCTestCase {
         } catch {
             XCTAssertEqual(error as? SourceError, .notInstalled("en.missing"))
         }
+    }
+
+    func testConcurrentRequestsShareOneBuild() async throws {
+        let manager = try await makeManager()
+        async let a = manager.source("en.demo")
+        async let b = manager.source("en.demo")
+        let (x, y) = try await (a, b)
+        XCTAssertTrue(x === y)
+    }
+
+    func testATimedOutSourceIsReplacedOnItsNextUse() async throws {
+        let manager = try await makeManager()
+        let first = try await manager.source("en.demo")
+        manager.sourceTimedOut("en.demo", try XCTUnwrap(first as? ScriptSource))
+        let second = try await manager.source("en.demo")
+        XCTAssertFalse(second === first)
+        manager.sourceTimedOut("en.demo", try XCTUnwrap(first as? ScriptSource))
+        let third = try await manager.source("en.demo")
+        XCTAssertTrue(third === second)
     }
 }

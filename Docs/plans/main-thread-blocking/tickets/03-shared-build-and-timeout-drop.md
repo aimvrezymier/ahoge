@@ -1,6 +1,6 @@
 # 03 — Share one build per source and drop a source that timed out
 
-- **Status:** todo
+- **Status:** done
 - **Blocked by:** 02
 - **Change type:** logic
 - **Model:** sonnet  <!-- in-flight Task sharing on the main actor, with a race between build, reset and timeout -->
@@ -57,9 +57,9 @@ final class SourceManager: ObservableObject {
 5. `resetSession(_:)` also sets `building[id] = nil`; `resetSessions()` also calls `building.removeAll()`.
 
 ## Done when
-- [ ] (run by the orchestrator) `xtool dev build -c release` in WSL, on a copy of the working tree in `~/.ahoge-local`, exits 0.
-- [ ] New or changed tests are written but not run (Swift tests cannot run on this PC).
-- [ ] (run by the implementer) `git status --short -- Ahoge Tests` lists only the files in Files.
+- [x] (run by the orchestrator) `xtool dev build -c release` in WSL, on a copy of the working tree in `~/.ahoge-local`, exits 0.
+- [x] New or changed tests are written but not run (Swift tests cannot run on this PC).
+- [x] (run by the implementer) `git status --short -- Ahoge Tests` lists only the files in Files.
 
 ## User checks
 - Browse a source, go back, browse it again: it opens without a fresh build line in the log (`[source] build` appears once per source per launch).
