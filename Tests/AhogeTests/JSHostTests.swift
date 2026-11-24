@@ -117,6 +117,11 @@ final class JSHostTests: XCTestCase {
         }
     }
 
+    func testBuildTimingIsRecorded() throws {
+        let h = try host("var source = {};")
+        XCTAssertGreaterThanOrEqual(h.buildTiming.duration, .zero)
+    }
+
     func testSelectFirstReturnsNullWhenNothingMatches() throws {
         let h = try host("var source = {};")
         XCTAssertEqual(h.evaluate("html.parse('<p>x</p>','https://e.com/').selectFirst('span') === null"), "true")

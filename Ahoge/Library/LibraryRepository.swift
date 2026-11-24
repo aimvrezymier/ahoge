@@ -29,6 +29,7 @@ final class LibraryRepository: ObservableObject {
 
     /// Library titles and their chapters are loaded up front; other manga on first lookup.
     init(db: any DatabaseWriter) throws {
+        let start = ContinuousClock.now
         self.db = db
         try Self.migrator.migrate(db)
         let library = try db.read { db in
@@ -39,6 +40,7 @@ final class LibraryRepository: ObservableObject {
         for row in try db.read({ try Row.fetchAll($0, sql: "SELECT mangaKey, categoryId FROM mangaCategory") }) {
             categoryLinks[row["mangaKey"], default: []].insert(row["categoryId"])
         }
+        PerfLog.shared.log("app", "library load \(PerfLog.ms(ContinuousClock.now - start)) ms, \(loaded.count) titles, \(loaded.values.reduce(0) { $0 + $1.chapters.count }) chapters, main \(Thread.isMainThread)")
     }
 
     /// The on-device library (Application Support/library.sqlite).

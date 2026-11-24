@@ -25,6 +25,7 @@ final class SourceManager: ObservableObject {
         let jar = CookieJar()
         jar.seed(SharedCookies.cookies(forBaseURL: info.baseUrl))
         let source = try ScriptSource(script: try extensions.scriptText(for: id), http: HTTPClient(jar: jar))
+        PerfLog.shared.log("source", "build \(id) \(PerfLog.ms(source.host.buildTiming.duration)) ms, main \(source.host.buildTiming.onMain)")
         source.applyPreferences(json: SourcePreferenceStore.json(for: id))
         cache[id] = (info.sha256, source)
         return source

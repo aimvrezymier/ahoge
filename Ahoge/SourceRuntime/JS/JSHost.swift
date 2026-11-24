@@ -57,18 +57,27 @@ struct JSONArgument {
 final class JSHost {
     static let runtimeVersion = 1
 
+    /// How long evaluating the bootstrap and source script took, and whether it ran on the main thread.
+    struct BuildTiming: Equatable {
+        let duration: Duration
+        let onMain: Bool
+    }
+
     let http: HTTPClient
     private let context: JSContext
     private let queue = DispatchQueue(label: "ahoge.jshost")
     private let log: (String) -> Void
     private var source: JSValue?
+    private(set) var buildTiming: BuildTiming
 
     init(script: String, http: HTTPClient = HTTPClient(), log: @escaping (String) -> Void = { _ in }) throws {
         guard let context = JSContext() else { throw SourceError.script("JavaScriptCore is unavailable") }
         self.context = context
         self.http = http
         self.log = log
+        buildTiming = BuildTiming(duration: .zero, onMain: Thread.isMainThread)
         try queue.sync {
+            let start = ContinuousClock.now
             installNatives()
             context.evaluateScript(JSBootstrap.source)
             if let exception = context.exception { throw SourceError.script("bootstrap: \(exception)") }
@@ -79,6 +88,7 @@ final class JSHost {
             }
             guard let value = context.objectForKeyedSubscript("source"), value.isObject else { throw SourceError.noSourceAssigned }
             source = value
+            buildTiming = BuildTiming(duration: ContinuousClock.now - start, onMain: Thread.isMainThread)
         }
     }
 
