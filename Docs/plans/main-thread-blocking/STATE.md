@@ -1,7 +1,7 @@
 # State: main-thread-blocking
 
 - **Lane:** full
-- **Stage:** implement
+- **Stage:** verify
 - **Branch:** yaaw/main-thread-blocking
 - **Base:** main
 - **Issue:** https://github.com/QuackyPROG/ahoge/issues/14 (items 4 and 5)
@@ -24,3 +24,4 @@ A gate is passed only when its line is ticked with a date. Fast lane marks spec 
 - 2026-11-24: plan written (5 tickets); readiness 01 r1 NONE, 02 r2 NONE (non-blocking notes), 03 r2 NONE, 04 and 05 fact questions remained after r3 and were fixed without a 4th check
 - 2026-11-24: plan approved by user (5 tickets); stage → implement
 - 2026-11-24 17:59: reconcile: OK (no done tickets; branch not created yet)
+- 2026-11-24 18:11: tickets 01-05 done (3a1b4a3, 0ef54aa, 41bda9c, 0dcda33, a92a725), 0 fix rounds, every build xtool release exit 0; final review 0 high, 2 medium, 1 low; stage → verify
