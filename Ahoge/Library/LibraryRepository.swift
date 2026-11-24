@@ -27,20 +27,39 @@ final class LibraryRepository: ObservableObject {
     /// The last write that failed, shown once by `RootView`; it clears it.
     @Published var lastWriteError: String?
 
-    /// Library titles and their chapters are loaded up front; other manga on first lookup.
-    init(db: any DatabaseWriter) throws {
+    /// What launch reads from the database, read off the main thread.
+    struct LibrarySnapshot {
+        let library: [LibraryManga]
+        let categories: [MangaCategory]
+        let links: [(mangaKey: String, categoryId: Int64)]
+    }
+
+    /// Migrates `db` and reads the library titles with their chapters, the categories and the category links.
+    nonisolated static func readSnapshot(_ db: any DatabaseWriter) throws -> LibrarySnapshot {
         let start = ContinuousClock.now
-        self.db = db
         try Self.migrator.migrate(db)
         let library = try db.read { db in
             try Self.withChapters(LibraryManga.filter(Column(LibraryManga.CodingKeys.inLibrary) == true).fetchAll(db), db)
         }
-        for manga in library { loaded[manga.key] = manga }
-        categories = try db.read { try MangaCategory.order(Column("sort")).fetchAll($0) }
-        for row in try db.read({ try Row.fetchAll($0, sql: "SELECT mangaKey, categoryId FROM mangaCategory") }) {
-            categoryLinks[row["mangaKey"], default: []].insert(row["categoryId"])
+        let categories = try db.read { try MangaCategory.order(Column("sort")).fetchAll($0) }
+        let links = try db.read { db in
+            try Row.fetchAll(db, sql: "SELECT mangaKey, categoryId FROM mangaCategory").map { (mangaKey: $0["mangaKey"] as String, categoryId: $0["categoryId"] as Int64) }
         }
-        PerfLog.shared.log("app", "library load \(PerfLog.ms(ContinuousClock.now - start)) ms, \(loaded.count) titles, \(loaded.values.reduce(0) { $0 + $1.chapters.count }) chapters, main \(Thread.isMainThread)")
+        PerfLog.shared.log("app", "library load \(PerfLog.ms(ContinuousClock.now - start)) ms, \(library.count) titles, \(library.reduce(0) { $0 + $1.chapters.count }) chapters, main \(Thread.isMainThread)")
+        return LibrarySnapshot(library: library, categories: categories, links: links)
+    }
+
+    /// Fills the library, categories and links from a snapshot read earlier; no database reads.
+    init(db: any DatabaseWriter, snapshot: LibrarySnapshot) {
+        self.db = db
+        for manga in snapshot.library { loaded[manga.key] = manga }
+        categories = snapshot.categories
+        for link in snapshot.links { categoryLinks[link.mangaKey, default: []].insert(link.categoryId) }
+    }
+
+    /// Library titles and their chapters are loaded up front; other manga on first lookup.
+    convenience init(db: any DatabaseWriter) throws {
+        self.init(db: db, snapshot: try Self.readSnapshot(db))
     }
 
     /// The on-device library (Application Support/library.sqlite).
@@ -51,6 +70,21 @@ final class LibraryRepository: ObservableObject {
 
     static func open(at file: URL) throws -> LibraryRepository {
         try LibraryRepository(db: DatabaseQueue(path: file.path))
+    }
+
+    /// Opens Application Support/library.sqlite in a detached task.
+    static func load() async throws -> LibraryRepository {
+        let folder = try FileManager.default.url(for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil, create: true)
+        return try await load(at: folder.appendingPathComponent("library.sqlite"))
+    }
+
+    /// Opens, migrates and reads `file` in a detached task, then builds the repository on the main actor.
+    static func load(at file: URL) async throws -> LibraryRepository {
+        let (db, snapshot) = try await Task.detached(priority: .userInitiated) {
+            let db = try DatabaseQueue(path: file.path)
+            return (db, try readSnapshot(db))
+        }.value
+        return LibraryRepository(db: db, snapshot: snapshot)
     }
 
     /// For tests and previews.

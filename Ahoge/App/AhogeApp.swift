@@ -15,12 +15,13 @@ struct AhogeApp: App {
         _sources = StateObject(wrappedValue: sources)
         let services = AppServices(extensions: store, sources: sources)
         _services = StateObject(wrappedValue: services)
-        Self.restoreNavigation(services)
     }
 
     var body: some Scene {
         WindowGroup {
             switch services.state {
+            case .loading:
+                LibraryLoadingView()
             case .loaded(let loaded):
                 RootView()
                     .environmentObject(extensions)
@@ -30,19 +31,8 @@ struct AhogeApp: App {
                     .environmentObject(loaded.downloads)
                     .environmentObject(navigator)
             case .failed(let error):
-                DatabaseErrorView(error: error, retry: {
-                    services.load()
-                    Self.restoreNavigation(services)
-                })
+                DatabaseErrorView(error: error, retry: { services.load() })
             }
-        }
-    }
-
-    /// Reopens where the person was, once the library has opened.
-    @MainActor
-    private static func restoreNavigation(_ services: AppServices) {
-        if case .loaded(let loaded) = services.state {
-            AppNavigator.shared.restore(repo: loaded.library)
         }
     }
 }

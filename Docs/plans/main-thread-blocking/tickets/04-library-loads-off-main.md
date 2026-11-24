@@ -1,6 +1,6 @@
 # 04 — Library loads off the main thread, with a loading screen
 
-- **Status:** todo
+- **Status:** done
 - **Blocked by:** 01
 - **Change type:** logic
 - **Model:** sonnet  <!-- changes the startup path: detached database work handed back to the main actor -->
@@ -72,10 +72,10 @@ struct LibraryLoadingView: View
 7. `AhogeApp`: add `case .loading: LibraryLoadingView()` to the `switch`. Remove `restoreNavigation(_:)` and both calls to it (init and the Retry closure); Retry becomes `retry: { services.load() }`.
 
 ## Done when
-- [ ] (run by the orchestrator) `xtool dev build -c release` in WSL, on a copy of the working tree in `~/.ahoge-local`, exits 0.
-- [ ] In Git Bash (or the Grep tool), `grep -n "restoreNavigation" Ahoge/App/AhogeApp.swift` prints nothing.
-- [ ] New or changed tests are written but not run (Swift tests cannot run on this PC).
-- [ ] (run by the implementer) `git status --short -- Ahoge Tests` lists only the files in Files.
+- [x] (run by the orchestrator) `xtool dev build -c release` in WSL, on a copy of the working tree in `~/.ahoge-local`, exits 0.
+- [x] In Git Bash (or the Grep tool), `grep -n "restoreNavigation" Ahoge/App/AhogeApp.swift` prints nothing.
+- [x] New or changed tests are written but not run (Swift tests cannot run on this PC).
+- [x] (run by the implementer) `git status --short -- Ahoge Tests` lists only the files in Files.
 
 ## User checks
 - Force-quit and open the app with reader perf logging on: the `[app] library load` line now says `main false`. The app opens on the screen it was on before.
