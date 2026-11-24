@@ -35,5 +35,6 @@ Open work after the check: #14 item 4 (JS runtime can block the main thread) and
 - Q16 Background task when the load fails: the waiting task completes with `success: false`
 - Q17 hasMethod and setSourceProperty: stay synchronous but never wait on the queue; `hasMethod` reads answers worked out at build time, `setSourceProperty` enqueues with `queue.async` and returns at once, so later calls on the serial queue see the new settings (rejected: making them async as first written in Q3)
 - Plan breakdown approved: 5 tickets (01 logging, 02 JSHost, 03 SourceManager, 04 library load, 05 background tasks)
+- Q18 Final review findings: fix both medium findings (prefs applied inside the build; build timeout) as ticket 06 before phone testing (rejected: accepting them). The low finding (unused `LibraryRepository.open()`) was not included
 
 ## Open

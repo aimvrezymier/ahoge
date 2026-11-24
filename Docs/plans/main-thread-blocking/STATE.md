@@ -25,3 +25,5 @@ A gate is passed only when its line is ticked with a date. Fast lane marks spec 
 - 2026-11-24: plan approved by user (5 tickets); stage → implement
 - 2026-11-24 17:59: reconcile: OK (no done tickets; branch not created yet)
 - 2026-11-24 18:11: tickets 01-05 done (3a1b4a3, 0ef54aa, 41bda9c, 0dcda33, a92a725), 0 fix rounds, every build xtool release exit 0; final review 0 high, 2 medium, 1 low; stage → verify
+- 2026-11-24 18:13: user chose to fix the 2 medium final-review findings as ticket 06; stage → implement
+- 2026-11-24 18:18: ticket 06 done after 1 fix round (build isolation error), xtool release exit 0; stage → verify
