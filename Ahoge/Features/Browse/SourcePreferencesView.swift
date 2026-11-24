@@ -14,7 +14,7 @@ struct SourcePreferencesLink: View {
                 }
             }
         }
-        .task { hasPreferences = (try? sources.source(sourceId).hasPreferences) ?? false }
+        .task { hasPreferences = (try? await sources.source(sourceId))?.hasPreferences ?? false }
     }
 }
 

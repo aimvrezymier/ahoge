@@ -18,16 +18,17 @@ final class SourceManager: ObservableObject {
         return extensions.installed.first { $0.id == id }
     }
 
-    func source(_ id: String) throws -> any MangaSource {
+    func source(_ id: String) async throws -> any MangaSource {
         if id == LocalSource.id { return local }
         guard let info = installed(id) else { throw SourceError.notInstalled(id) }
         if let hit = cache[id], hit.sha256 == info.sha256 { return hit.source }
         let jar = CookieJar()
         jar.seed(SharedCookies.cookies(forBaseURL: info.baseUrl))
-        let source = try ScriptSource(script: try extensions.scriptText(for: id), http: HTTPClient(jar: jar))
+        let sha256 = info.sha256
+        let source = try await ScriptSource.make(script: try extensions.scriptText(for: id), http: HTTPClient(jar: jar))
         PerfLog.shared.log("source", "build \(id) \(PerfLog.ms(source.host.buildTiming.duration)) ms, main \(source.host.buildTiming.onMain)")
         source.applyPreferences(json: SourcePreferenceStore.json(for: id))
-        cache[id] = (info.sha256, source)
+        cache[id] = (sha256, source)
         return source
     }
 

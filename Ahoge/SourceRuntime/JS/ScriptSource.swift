@@ -2,12 +2,18 @@ import Foundation
 
 /// A typed view of one source script.
 final class ScriptSource: MangaSource {
+    /// The methods `hasMethod` is asked about.
+    static let probedMethods = ["preferences", "filters"]
     let host: JSHost
 
     var hasPreferences: Bool { host.hasMethod("preferences") }
 
-    init(script: String, http: HTTPClient = HTTPClient()) throws {
-        host = try JSHost(script: script, http: http)
+    private init(host: JSHost) {
+        self.host = host
+    }
+
+    static func make(script: String, http: HTTPClient = HTTPClient()) async throws -> ScriptSource {
+        ScriptSource(host: try await JSHost.make(script: script, http: http, probing: probedMethods))
     }
 
     func popular(page: Int) async throws -> MangaListPage { try await call("popular", [page]) }

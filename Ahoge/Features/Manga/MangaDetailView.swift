@@ -559,7 +559,7 @@ struct MangaDetailView: View {
         error = nil
         defer { isLoading = false }
         do {
-            let source = try sources.source(ref.sourceId)
+            let source = try await sources.source(ref.sourceId)
             let details = try await source.details(url: ref.url)
             let chapterList = try await source.chapters(url: ref.url)
             let saved = repo.upsert(sourceId: ref.sourceId, url: ref.url, details: details)

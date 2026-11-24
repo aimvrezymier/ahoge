@@ -18,11 +18,15 @@ final class SourceManagerTests: XCTestCase {
         try await store.install(try XCTUnwrap(store.rows().first?.source), from: "https://r.test/index.json")
 
         let manager = SourceManager(extensions: store)
-        let first = try manager.source("en.demo")
-        XCTAssertTrue(try manager.source("en.demo") === first)
+        let first = try await manager.source("en.demo")
+        let again = try await manager.source("en.demo")
+        XCTAssertTrue(again === first)
         let page = try await first.popular(page: 1)
         XCTAssertTrue(page.manga.isEmpty)
-        XCTAssertThrowsError(try manager.source("en.missing")) { error in
+        do {
+            _ = try await manager.source("en.missing")
+            XCTFail("expected notInstalled")
+        } catch {
             XCTAssertEqual(error as? SourceError, .notInstalled("en.missing"))
         }
     }

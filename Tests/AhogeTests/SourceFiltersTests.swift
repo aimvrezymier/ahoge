@@ -68,7 +68,7 @@ final class SourceFiltersTests: XCTestCase {
     }
 
     func testScriptReceivesFilterValuesAsObject() async throws {
-        let source = try ScriptSource(script: """
+        let source = try await ScriptSource.make(script: """
         var source = {
           filters: async function () {
             return [{ type: "checkbox", key: "done", name: "Completed" }, { type: "group", key: "g", name: "G", filters: [{ type: "tristate", key: "a", name: "A" }] }];
@@ -88,7 +88,7 @@ final class SourceFiltersTests: XCTestCase {
     }
 
     func testSourceWithoutFiltersHasNone() async throws {
-        let source = try ScriptSource(script: "var source = { search: async function (q, p, f) { return { manga: [], hasNextPage: f !== undefined }; } };")
+        let source = try await ScriptSource.make(script: "var source = { search: async function (q, p, f) { return { manga: [], hasNextPage: f !== undefined }; } };")
         let filters = try await source.filters()
         XCTAssertTrue(filters.isEmpty)
         let page = try await source.search(query: "x", page: 1, filters: FilterState(filters: filters))

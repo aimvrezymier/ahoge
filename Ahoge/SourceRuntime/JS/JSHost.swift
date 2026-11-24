@@ -70,53 +70,82 @@ final class JSHost {
     private var source: JSValue?
     private(set) var buildTiming: BuildTiming
 
-    init(script: String, http: HTTPClient = HTTPClient(), log: @escaping (String) -> Void = { _ in }) throws {
-        guard let context = JSContext() else { throw SourceError.script("JavaScriptCore is unavailable") }
+    private var definedMethods: Set<String> = []
+
+    private init(context: JSContext, http: HTTPClient, log: @escaping (String) -> Void) {
         self.context = context
         self.http = http
         self.log = log
-        buildTiming = BuildTiming(duration: .zero, onMain: Thread.isMainThread)
-        try queue.sync {
-            let start = ContinuousClock.now
-            installNatives()
-            context.evaluateScript(JSBootstrap.source)
-            if let exception = context.exception { throw SourceError.script("bootstrap: \(exception)") }
-            context.evaluateScript(script, withSourceURL: URL(string: "ahoge://source.js"))
-            if let exception = context.exception {
-                context.exception = nil
-                throw SourceError.script(Self.message(of: exception))
+        buildTiming = BuildTiming(duration: .zero, onMain: false)
+    }
+
+    /// Builds a host: evaluates the bootstrap and `script` on the host's own queue, then records
+    /// which of `probing` the script's `source` object defines as functions.
+    static func make(
+        script: String,
+        http: HTTPClient = HTTPClient(),
+        log: @escaping (String) -> Void = { _ in },
+        probing: [String] = []
+    ) async throws -> JSHost {
+        guard let context = JSContext() else { throw SourceError.script("JavaScriptCore is unavailable") }
+        let host = JSHost(context: context, http: http, log: log)
+        try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
+            host.queue.async {
+                do {
+                    let start = ContinuousClock.now
+                    host.installNatives()
+                    context.evaluateScript(JSBootstrap.source)
+                    if let exception = context.exception { throw SourceError.script("bootstrap: \(exception)") }
+                    context.evaluateScript(script, withSourceURL: URL(string: "ahoge://source.js"))
+                    if let exception = context.exception {
+                        context.exception = nil
+                        throw SourceError.script(Self.message(of: exception))
+                    }
+                    guard let value = context.objectForKeyedSubscript("source"), value.isObject else { throw SourceError.noSourceAssigned }
+                    host.source = value
+                    host.buildTiming = BuildTiming(duration: ContinuousClock.now - start, onMain: Thread.isMainThread)
+                    let functionType = context.objectForKeyedSubscript("Function")
+                    for name in probing {
+                        if let member = value.objectForKeyedSubscript(name), member.isInstance(of: functionType) {
+                            host.definedMethods.insert(name)
+                        }
+                    }
+                    continuation.resume()
+                } catch {
+                    continuation.resume(throwing: error)
+                }
             }
-            guard let value = context.objectForKeyedSubscript("source"), value.isObject else { throw SourceError.noSourceAssigned }
-            source = value
-            buildTiming = BuildTiming(duration: ContinuousClock.now - start, onMain: Thread.isMainThread)
+        }
+        return host
+    }
+
+    /// Evaluates JavaScript on the host's queue and returns its string value. Tests and diagnostics.
+    func evaluate(_ js: String) async -> String? {
+        await withCheckedContinuation { continuation in
+            queue.async { [self] in
+                context.exception = nil
+                let value = context.evaluateScript(js)
+                if let exception = context.exception {
+                    context.exception = nil
+                    continuation.resume(returning: "exception: \(exception)")
+                    return
+                }
+                continuation.resume(returning: value?.toString())
+            }
         }
     }
 
-    /// Evaluates JavaScript and returns its string value. For tests and diagnostics.
-    func evaluate(_ js: String) -> String? {
-        queue.sync {
-            context.exception = nil
-            let value = context.evaluateScript(js)
-            if let exception = context.exception {
-                context.exception = nil
-                return "exception: \(exception)"
-            }
-            return value?.toString()
-        }
-    }
-
-    /// Whether the script's source object defines `method` as a function.
+    /// Whether `source[method]` was a function when the host was built. Reads the answers worked
+    /// out in `make`; never touches the queue. A name not in `probing` returns false.
     func hasMethod(_ method: String) -> Bool {
-        queue.sync {
-            guard let function = source?.objectForKeyedSubscript(method) else { return false }
-            return function.isInstance(of: context.objectForKeyedSubscript("Function"))
-        }
+        definedMethods.contains(method)
     }
 
     /// Sets `source[name]` to the value of this JSON text, so methods read it as `this[name]`.
-    /// Used for the proposed host API v2 `this.prefs`.
+    /// Used for the proposed host API v2 `this.prefs`. Enqueued and returns at once; calls made
+    /// after it run after it, as the queue is serial.
     func setSourceProperty(_ name: String, json: String) {
-        queue.sync {
+        queue.async { [self] in
             guard let source, let value = context.objectForKeyedSubscript("JSON")?.invokeMethod("parse", withArguments: [json]) else { return }
             context.exception = nil
             source.setValue(value, forProperty: name)

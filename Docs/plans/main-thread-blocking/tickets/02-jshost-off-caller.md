@@ -1,6 +1,6 @@
 # 02 — JSHost builds and evaluates off the caller's thread
 
-- **Status:** todo
+- **Status:** done
 - **Blocked by:** 01
 - **Change type:** logic
 - **Model:** sonnet  <!-- concurrency: JavaScriptCore on a serial queue bridged with checked continuations -->
@@ -90,11 +90,11 @@ final class ScriptSource: MangaSource {
 11. In `SourceManagerTests.testCachesUntilScriptChangesAndReportsMissing`: `let first = try await manager.source("en.demo")`; `let again = try await manager.source("en.demo")` then `XCTAssertTrue(again === first)`; replace the `XCTAssertThrowsError` with `do { _ = try await manager.source("en.missing"); XCTFail("expected notInstalled") } catch { XCTAssertEqual(error as? SourceError, .notInstalled("en.missing")) }`.
 
 ## Done when
-- [ ] `grep -n "queue.sync" Ahoge/SourceRuntime/JS/JSHost.swift` prints nothing.
-- [ ] `grep -n "init(script" Ahoge/SourceRuntime/JS/JSHost.swift Ahoge/SourceRuntime/JS/ScriptSource.swift` prints nothing.
-- [ ] (run by the orchestrator) `xtool dev build -c release` in WSL, on a copy of the working tree in `~/.ahoge-local`, exits 0.
-- [ ] New or changed tests are written but not run (Swift tests cannot run on this PC).
-- [ ] (run by the implementer) `git status --short -- Ahoge Tests` lists only the files in Files.
+- [x] `grep -n "queue.sync" Ahoge/SourceRuntime/JS/JSHost.swift` prints nothing.
+- [x] `grep -n "init(script" Ahoge/SourceRuntime/JS/JSHost.swift Ahoge/SourceRuntime/JS/ScriptSource.swift` prints nothing.
+- [x] (run by the orchestrator) `xtool dev build -c release` in WSL, on a copy of the working tree in `~/.ahoge-local`, exits 0.
+- [x] New or changed tests are written but not run (Swift tests cannot run on this PC).
+- [x] (run by the implementer) `git status --short -- Ahoge Tests` lists only the files in Files.
 
 ## Do not
 - Add dependencies.

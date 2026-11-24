@@ -52,7 +52,7 @@ final class LibraryUpdater: ObservableObject {
             for title in titles {
                 if Task.isCancelled { break }
                 do {
-                    let source = try sources.source(title.sourceId)
+                    let source = try await sources.source(title.sourceId)
                     // A failing details call must not stop the chapters from updating.
                     if refreshMetadata, let details = try? await source.details(url: title.url) {
                         repo.upsert(sourceId: title.sourceId, url: title.url, details: details, keepTitle: !matchTitles)
