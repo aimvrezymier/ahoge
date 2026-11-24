@@ -19,6 +19,15 @@ enum BackgroundRefresh {
     }
 
     static var context: Context?
+    /// The services that set `context`; held weakly so tests do not keep them alive.
+    static weak var services: AppServices?
+
+    /// `context` if set; otherwise waits for `services` to finish loading and returns `context` then (nil if the load failed or there are no services).
+    static func currentContext() async -> Context? {
+        if let context { return context }
+        _ = await services?.ready()
+        return context
+    }
 
     /// Must run before the app finishes launching (called from the app delegate).
     nonisolated static func register() {
@@ -66,28 +75,48 @@ enum BackgroundRefresh {
 
     private static func runUpdate(_ task: BGTask) {
         schedule()
-        guard let context else {
-            task.setTaskCompleted(success: false)
-            return
+        let completion = TaskCompletion(task)
+        let work = Task { @MainActor () -> Bool in
+            guard let context = await currentContext(), !Task.isCancelled else { return false }
+            await context.updater.update(context.repo.library, repo: context.repo, sources: context.sources, trigger: .automatic)
+            return true
         }
-        let updater = context.updater
-        // Stops after the title being fetched; titles already done stay saved.
-        task.expirationHandler = { Task { @MainActor in updater.cancel() } }
-        Task { @MainActor in
-            await updater.update(context.repo.library, repo: context.repo, sources: context.sources, trigger: .automatic)
-            task.setTaskCompleted(success: true)
+        // Registered before the wait; ends the task at once even while the library is still loading.
+        task.expirationHandler = {
+            work.cancel()
+            Task { @MainActor in
+                BackgroundRefresh.context?.updater.cancel()
+                completion.finish(false)
+            }
         }
+        Task { @MainActor in completion.finish(await work.value) }
     }
 
     private static func runBackup(_ task: BGTask) {
         schedule()
-        guard let context else {
-            task.setTaskCompleted(success: false)
-            return
+        let completion = TaskCompletion(task)
+        let work = Task { @MainActor () -> Bool in
+            guard let context = await currentContext(), !Task.isCancelled else { return false }
+            return await AutoBackup.runIfDue(repo: context.repo, store: context.extensions)
         }
-        let work = Task { @MainActor in await AutoBackup.runIfDue(repo: context.repo, store: context.extensions) }
         // Cancelling stops the write before it starts; runIfDue then returns false.
-        task.expirationHandler = { work.cancel() }
-        Task { @MainActor in task.setTaskCompleted(success: await work.value) }
+        task.expirationHandler = {
+            work.cancel()
+            Task { @MainActor in completion.finish(false) }
+        }
+        Task { @MainActor in completion.finish(await work.value) }
+    }
+}
+
+/// Completes a background task once: by its work, or with failure when iOS expires it first.
+@MainActor
+private final class TaskCompletion {
+    private let task: BGTask
+    private var done = false
+    init(_ task: BGTask) { self.task = task }
+    func finish(_ success: Bool) {
+        guard !done else { return }
+        done = true
+        task.setTaskCompleted(success: success)
     }
 }

@@ -33,6 +33,7 @@ final class AppServices: ObservableObject {
         self.sources = sources
         self.open = open
         self.onLoaded = onLoaded
+        BackgroundRefresh.services = self
         load()
     }
 

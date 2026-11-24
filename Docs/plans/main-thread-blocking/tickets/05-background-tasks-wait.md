@@ -1,6 +1,6 @@
 # 05 — Background tasks wait for the library load
 
-- **Status:** todo
+- **Status:** done
 - **Blocked by:** 04
 - **Change type:** logic
 - **Model:** haiku
@@ -82,10 +82,10 @@ func ready() async -> Loaded?   // waits for the current load
    ```
 
 ## Done when
-- [ ] (run by the orchestrator) `xtool dev build -c release` in WSL, on a copy of the working tree in `~/.ahoge-local`, exits 0.
-- [ ] `grep -n "guard let context else" Ahoge/Library/BackgroundRefresh.swift` prints nothing.
-- [ ] New or changed tests are written but not run (Swift tests cannot run on this PC).
-- [ ] (run by the implementer) `git status --short -- Ahoge Tests` lists only the files in Files.
+- [x] (run by the orchestrator) `xtool dev build -c release` in WSL, on a copy of the working tree in `~/.ahoge-local`, exits 0.
+- [x] `grep -n "guard let context else" Ahoge/Library/BackgroundRefresh.swift` prints nothing.
+- [x] New or changed tests are written but not run (Swift tests cannot run on this PC).
+- [x] (run by the implementer) `git status --short -- Ahoge Tests` lists only the files in Files.
 
 ## Do not
 - Add dependencies.

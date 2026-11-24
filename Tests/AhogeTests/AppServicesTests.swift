@@ -69,4 +69,22 @@ final class AppServicesTests: XCTestCase {
         XCTAssertEqual(probe.calls, 1)
         XCTAssertTrue(probe.wasLoading)
     }
+
+    func testBackgroundContextWaitsForTheLoad() async throws {
+        BackgroundRefresh.context = nil
+        BackgroundRefresh.services = nil
+        let services = makeServices(database: try makeFolder().appendingPathComponent("library.sqlite"))
+        let context = await BackgroundRefresh.currentContext()
+        XCTAssertNotNil(context)
+        guard case .loaded = services.state else { return XCTFail("expected loaded, got \(services.state)") }
+    }
+
+    func testBackgroundContextIsNilWhenTheLoadFails() async throws {
+        BackgroundRefresh.context = nil
+        BackgroundRefresh.services = nil
+        let services = makeServices(database: try makeFolder())
+        let context = await BackgroundRefresh.currentContext()
+        XCTAssertNil(context)
+        guard case .failed = services.state else { return XCTFail("expected failed, got \(services.state)") }
+    }
 }
