@@ -49,10 +49,12 @@ final class ShownPagesTests: XCTestCase {
     }
 
     func testZoomViewsAreCountedWhileAlive() {
-        var view: ZoomingImageView? = ZoomingImageView()
-        XCTAssertEqual(ShownPages.counts().zoomViews, 1)
-        view = nil
-        XCTAssertNil(view)
+        // UIKit and the hash table autorelease the view, so it is freed only once the pool drains.
+        autoreleasepool {
+            let view = ZoomingImageView()
+            XCTAssertEqual(ShownPages.counts().zoomViews, 1)
+            withExtendedLifetime(view) {}
+        }
         XCTAssertEqual(ShownPages.counts().zoomViews, 0)
     }
 }
