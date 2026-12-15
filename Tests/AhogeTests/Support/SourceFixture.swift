@@ -7,7 +7,8 @@ import Foundation
 enum SourceFixture {
     static let sourceId = "en.test"
 
-    static func extensions(pageCount: Int = 3) throws -> ExtensionStore {
+    /// `extra` adds members to the script's `source` object (for example `details` or `chapters`).
+    static func extensions(pageCount: Int = 3, extra: String = "") throws -> ExtensionStore {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         let scripts = directory.appendingPathComponent("scripts")
         try FileManager.default.createDirectory(at: scripts, withIntermediateDirectories: true)
@@ -19,7 +20,8 @@ enum SourceFixture {
               pages.push({ url: "https://img.test" + url + "/" + i + ".jpg", headers: { Referer: "https://img.test/" } });
             }
             return pages;
-          }
+          },
+          \(extra)
         };
         """
         try Data(script.utf8).write(to: scripts.appendingPathComponent("\(sourceId).js"))

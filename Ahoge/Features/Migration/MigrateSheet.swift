@@ -81,12 +81,7 @@ struct MigrateSheet: View {
     private func load() async {
         error = nil
         do {
-            let source = try await sources.source(target.sourceId)
-            let details = try await source.details(url: target.url)
-            let chapters = try await source.chapters(url: target.url)
-            let saved = repo.upsert(sourceId: target.sourceId, url: target.url, details: details)
-            repo.applyChapters(chapters, to: saved)
-            fetched = saved
+            fetched = try await TitleRefresh(repo: repo, sources: sources).refresh(target).manga
         } catch {
             self.error = error.localizedDescription
         }
