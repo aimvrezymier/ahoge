@@ -149,4 +149,110 @@ final class ImageLoaderTests: XCTestCase {
     func testGarbageIsNil() {
         XCTAssertNil(ImageLoader.decode(Data("not an image".utf8), maxPixelWidth: 600))
     }
+
+    // MARK: Page window
+
+    /// Answers every https://page.test request with a small PNG after a short wait, and counts them.
+    private final class PageStub: URLProtocol {
+        private static let lock = NSLock()
+        nonisolated(unsafe) private static var counts: [String: Int] = [:]
+        nonisolated(unsafe) static var body = Data()
+
+        static func requests(_ url: String) -> Int {
+            lock.lock()
+            defer { lock.unlock() }
+            return counts[url] ?? 0
+        }
+
+        override class func canInit(with request: URLRequest) -> Bool { request.url?.host == "page.test" }
+        override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+
+        override func startLoading() {
+            guard let url = request.url else { return }
+            Self.lock.lock()
+            Self.counts[url.absoluteString, default: 0] += 1
+            Self.lock.unlock()
+            // Long enough for two callers to overlap; no-store, so the URL cache never answers.
+            DispatchQueue.global().asyncAfter(deadline: .now() + 0.3) { [self] in
+                let response = HTTPURLResponse(url: url, statusCode: 200, httpVersion: nil, headerFields: ["Cache-Control": "no-store", "Content-Type": "image/png"])!
+                client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
+                client?.urlProtocol(self, didLoad: Self.body)
+                client?.urlProtocolDidFinishLoading(self)
+            }
+        }
+
+        override func stopLoading() {}
+    }
+
+    private func pageLoader() -> (loader: ImageLoader, url: String) {
+        PageStub.body = png(width: 40, height: 60)
+        return (ImageLoader(protocolClasses: [PageStub.self]), "https://page.test/\(UUID().uuidString).png")
+    }
+
+    func testTwoCallersOfOnePageMakeOneDownload() async throws {
+        let (loader, url) = pageLoader()
+        async let size = loader.preload(url)
+        async let image = loader.image(url)
+        let (preloaded, decoded) = try await (size, image)
+        XCTAssertEqual(preloaded, CGSize(width: 40, height: 60))
+        XCTAssertEqual(decoded.cgImage?.width, 40)
+        XCTAssertEqual(PageStub.requests(url), 1)
+        ImageMemoryCache.shared.remove(url)
+    }
+
+    func testAPreloadedPageDecodesWithoutASecondDownload() async throws {
+        let (loader, url) = pageLoader()
+        await loader.setPageWindow([url], owner: UUID())
+        let size = try await loader.preload(url)
+        XCTAssertEqual(size, CGSize(width: 40, height: 60))
+        XCTAssertEqual(ImageMemoryCache.shared.size(of: url), CGSize(width: 40, height: 60))
+        XCTAssertNil(ImageMemoryCache.shared[url])
+        let image = try await loader.image(url)
+        XCTAssertEqual(image.cgImage?.width, 40)
+        XCTAssertEqual(PageStub.requests(url), 1)
+        ImageMemoryCache.shared.remove(url)
+    }
+
+    func testAPageOutsideTheWindowIsNotKept() async throws {
+        let (loader, url) = pageLoader()
+        await loader.setPageWindow([], owner: UUID())
+        _ = try await loader.preload(url)
+        ImageMemoryCache.shared.remove(url)
+        _ = try await loader.image(url)
+        XCTAssertEqual(PageStub.requests(url), 2)
+        ImageMemoryCache.shared.remove(url)
+    }
+
+    func testAPageLeavingTheWindowLosesItsBytesAndDecodedCopies() async throws {
+        let (loader, url) = pageLoader()
+        let owner = UUID()
+        await loader.setPageWindow([url], owner: owner)
+        _ = try await loader.preload(url)
+        _ = try await loader.image(url)
+        XCTAssertNotNil(ImageMemoryCache.shared[url])
+        XCTAssertEqual(PageStub.requests(url), 1)
+        await loader.setPageWindow(["https://page.test/other.png"], owner: owner)
+        XCTAssertNil(ImageMemoryCache.shared[url])
+        _ = try await loader.image(url)
+        XCTAssertEqual(PageStub.requests(url), 2)
+        ImageMemoryCache.shared.remove(url)
+    }
+
+    func testAnotherOwnersWindowIsNotCleared() async throws {
+        let (loader, url) = pageLoader()
+        let first = UUID()
+        let second = UUID()
+        await loader.setPageWindow([url], owner: first)
+        await loader.setPageWindow([url], owner: second)
+        _ = try await loader.preload(url)
+        await loader.clearPageWindow(owner: first)
+        let image = try await loader.image(url)
+        XCTAssertEqual(image.cgImage?.width, 40)
+        XCTAssertEqual(PageStub.requests(url), 1)
+        await loader.clearPageWindow(owner: second)
+        XCTAssertNil(ImageMemoryCache.shared[url])
+        _ = try await loader.image(url)
+        XCTAssertEqual(PageStub.requests(url), 2)
+        ImageMemoryCache.shared.remove(url)
+    }
 }

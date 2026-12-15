@@ -98,6 +98,7 @@ struct ReaderSettingsSheet: View {
     @AppStorage(Pref.readerSkipRead.name) private var skipRead = false
     @AppStorage(Pref.readerSkipFiltered.name) private var skipFiltered = true
     @AppStorage(Pref.readerSkipDuplicates.name) private var skipDuplicates = false
+    @AppStorage(Pref.readerPreloadPages.name) private var preloadPages = 5
     @AppStorage(Pref.readerPreloadOnlyOnWiFi.name) private var preloadOnlyOnWiFi = false
     @Environment(\.dismiss) private var dismiss
 
@@ -240,11 +241,12 @@ struct ReaderSettingsSheet: View {
             Toggle("Skip read chapters", isOn: $skipRead)
             Toggle("Skip filtered chapters", isOn: $skipFiltered)
             Toggle("Skip duplicate chapters", isOn: $skipDuplicates)
+            Stepper("Pages to preload: \(preloadPages)", value: $preloadPages, in: PreloadWindow.range)
             Toggle("Preload only on Wi-Fi", isOn: $preloadOnlyOnWiFi)
         } header: {
             Text("Reading")
         } footer: {
-            Text("Skip rules apply the next time the reader opens. Duplicates are chapters with the same number from another group.")
+            Text("Skip rules apply the next time the reader opens. Duplicates are chapters with the same number from another group. More pages help on slow connections but use more data.")
         }
     }
 }

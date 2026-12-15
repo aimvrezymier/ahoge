@@ -111,6 +111,7 @@ enum SettingsIndex {
         SettingsEntry(title: "Keep screen on", place: "Reader settings", destination: nil),
         SettingsEntry(title: "Show page number", place: "Reader settings", destination: nil),
         SettingsEntry(title: "Skip read chapters", place: "Reader settings", destination: nil, keywords: ["next chapter", "duplicates", "filtered"]),
+        SettingsEntry(title: "Pages to preload", place: "Reader settings", destination: nil, keywords: ["preload", "ahead", "buffer"]),
         SettingsEntry(title: "Preload only on Wi-Fi", place: "Reader settings", destination: nil),
     ]
 

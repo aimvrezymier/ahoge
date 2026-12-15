@@ -90,18 +90,110 @@ actor ImageLoader {
     /// Decodes running right now, readable from any thread.
     nonisolated static let decodes = DecodeCounter()
 
-    init() {
+    /// A byte store entry for each downloaded page of the window.
+    private var byteStore: [String: Data] = [:]
+    private var byteStoreSize = 0
+    private nonisolated static let byteStoreLimit = 64 << 20
+    /// Downloads running now, by URL, shared by every caller of that URL.
+    private var downloads: [String: Task<Data, Error>] = [:]
+    /// The pages the reader keeps, and the reader that set them.
+    private var windowURLs: Set<String> = []
+    private var windowOwner: UUID?
+    /// Memory-cache keys inserted for a page URL (plain, transformed and slices), dropped when it leaves the window.
+    private var decodedKeys: [String: Set<String>] = [:]
+
+    /// `protocolClasses` lets tests answer requests themselves.
+    init(protocolClasses: [AnyClass] = []) {
         let config = URLSessionConfiguration.default
+        if !protocolClasses.isEmpty { config.protocolClasses = protocolClasses }
         let urlCache = URLCache(memoryCapacity: Self.urlCacheMemory, diskCapacity: 500 << 20)
         config.urlCache = urlCache
         config.requestCachePolicy = .returnCacheDataElseLoad
         config.httpCookieStorage = .shared
         session = URLSession(configuration: config)
         // Empties the memory copy only; the disk cache stays.
-        NotificationCenter.default.addObserver(forName: UIApplication.didReceiveMemoryWarningNotification, object: nil, queue: nil) { _ in
+        NotificationCenter.default.addObserver(forName: UIApplication.didReceiveMemoryWarningNotification, object: nil, queue: nil) { [weak self] _ in
             urlCache.memoryCapacity = 0
             urlCache.memoryCapacity = Self.urlCacheMemory
+            Task { await self?.dropStoredBytes() }
         }
+    }
+
+    /// A memory warning: the window's bytes go, and the decoded copies with them (the cache is emptied too).
+    private func dropStoredBytes() {
+        byteStore.removeAll()
+        byteStoreSize = 0
+        decodedKeys.removeAll()
+    }
+
+    /// The pages to keep. Pages that leave the window lose their bytes and their decoded copies.
+    func setPageWindow(_ urls: Set<String>, owner: UUID) {
+        windowOwner = owner
+        windowURLs = urls
+        trimToWindow()
+    }
+
+    /// Empties the window, unless another reader has set it since.
+    func clearPageWindow(owner: UUID) {
+        guard windowOwner == owner else { return }
+        windowOwner = nil
+        windowURLs = []
+        trimToWindow()
+    }
+
+    private func trimToWindow() {
+        for url in Array(byteStore.keys) where !windowURLs.contains(url) {
+            if let data = byteStore.removeValue(forKey: url) { byteStoreSize -= data.count }
+        }
+        for url in Array(decodedKeys.keys) where !windowURLs.contains(url) { dropDecoded(of: url) }
+    }
+
+    private func dropDecoded(of url: String) {
+        for key in decodedKeys.removeValue(forKey: url) ?? [] { ImageMemoryCache.shared.remove(key) }
+    }
+
+    /// Notes that `key` holds a decoded copy of the page `url`. Once a reader has set a window, a page
+    /// outside it (it was passed while decoding) is dropped at once; the view that asked holds its own image.
+    private func record(_ key: String, for url: String) {
+        decodedKeys[url, default: []].insert(key)
+        if windowOwner != nil, !windowURLs.contains(url) { dropDecoded(of: url) }
+    }
+
+    /// Keeps `data` of a downloaded page while it is in the window and the store stays within its limit.
+    private func store(_ data: Data, for url: String) {
+        guard windowURLs.contains(url), byteStore[url] == nil, byteStoreSize + data.count <= Self.byteStoreLimit,
+              let scheme = URL(string: url)?.scheme?.lowercased(), scheme == "http" || scheme == "https" else { return }
+        byteStore[url] = data
+        byteStoreSize += data.count
+    }
+
+    /// The page's bytes: from the store, from a download of the same URL already running (awaiting it
+    /// raises its priority to ours), or from a new download. Downloaded (file) pages are read, never stored.
+    private func bytes(_ url: String, headers: [String: String], priority: TaskPriority) async throws -> Data {
+        if let stored = byteStore[url] { return stored }
+        guard URL(string: url)?.isFileURL != true else {
+            return try await Self.data(url, headers: headers, session: session)
+        }
+        if let running = downloads[url] { return try await running.value }
+        let session = session
+        let task = Task.detached(priority: priority) { try await Self.data(url, headers: headers, session: session) }
+        downloads[url] = task
+        defer { downloads[url] = nil }
+        let data = try await task.value
+        // The window may have moved while it downloaded.
+        store(data, for: url)
+        return data
+    }
+
+    /// Downloads a page without decoding it and returns its size, recorded as `image` does.
+    func preload(_ url: String, headers: [String: String] = [:], label: String? = nil) async throws -> CGSize? {
+        let clock = ContinuousClock()
+        let t0 = clock.now
+        let data = try await bytes(url, headers: headers, priority: .utility)
+        let size = Self.pixelSize(data, maxPixelWidth: Self.maxPixelWidth)
+        if let size { ImageMemoryCache.shared.recordSize(size, for: url) }
+        if let label { PerfLog.shared.log("load", "preload \(label) fetch \(PerfLog.ms(clock.now - t0)) ms") }
+        return size
     }
 
     private nonisolated static let urlCacheMemory = 8 << 20
@@ -130,11 +222,10 @@ actor ImageLoader {
             let base = try await image(url, headers: headers, maxPixelWidth: maxPixelWidth, priority: priority, label: label)
             if let hit = ImageMemoryCache.shared[key] { return hit }
             if let running = inFlight[key] { return try await running.value }
-            let made = try await run(Task.detached(priority: priority) { () throws -> UIImage in transform.apply(to: base) }, key: key)
+            let made = try await run(Task.detached(priority: priority) { () throws -> UIImage in transform.apply(to: base) }, key: key, url: url, tracked: maxPixelWidth >= Self.maxPixelWidth)
             ImageMemoryCache.shared.remove(plainKey)
             return made
         }
-        let session = session
         let n = (decodeCounts[key] ?? 0) + 1
         decodeCounts[key] = n
         let task = Task.detached(priority: priority) { () throws -> UIImage in
@@ -143,7 +234,7 @@ actor ImageLoader {
             do {
                 let clock = ContinuousClock()
                 let t0 = clock.now
-                let data = try await Self.data(url, headers: headers, session: session)
+                let data = try await self.bytes(url, headers: headers, priority: priority)
                 let t1 = clock.now
                 guard let image = Self.decode(data, maxPixelWidth: maxPixelWidth) else { throw URLError(.cannotDecodeContentData) }
                 // Before the length limit, so a tall strip is still known to be one.
@@ -158,7 +249,7 @@ actor ImageLoader {
                 throw error
             }
         }
-        return try await run(task, key: key)
+        return try await run(task, key: key, url: url, tracked: maxPixelWidth >= Self.maxPixelWidth)
     }
 
     /// The cache key of slice `index` of a tall page (see `slices`).
@@ -181,7 +272,6 @@ actor ImageLoader {
             if let label { PerfLog.shared.log("load", "join \(label)") }
             slices = try await running.value
         } else {
-            let session = session
             let n = (decodeCounts[pageKey] ?? 0) + 1
             decodeCounts[pageKey] = n
             let task = Task.detached(priority: priority) { () throws -> [UIImage] in
@@ -190,7 +280,7 @@ actor ImageLoader {
                 do {
                     let clock = ContinuousClock()
                     let t0 = clock.now
-                    let data = try await Self.data(url, headers: headers, session: session)
+                    let data = try await self.bytes(url, headers: headers, priority: priority)
                     let t1 = clock.now
                     let pieces = Self.slices(data, maxPixelWidth: maxPixelWidth, transform: transform)
                     guard !pieces.isEmpty else { throw URLError(.cannotDecodeContentData) }
@@ -209,14 +299,16 @@ actor ImageLoader {
             defer { slicing[pageKey] = nil }
             slices = try await task.value
             for (number, slice) in slices.enumerated() {
-                ImageMemoryCache.shared.insert(slice, for: Self.sliceKey(url, number, maxPixelWidth: maxPixelWidth, transform: transform))
+                let sliceKey = Self.sliceKey(url, number, maxPixelWidth: maxPixelWidth, transform: transform)
+                ImageMemoryCache.shared.insert(slice, for: sliceKey)
+                record(sliceKey, for: url)
             }
         }
         guard slices.indices.contains(index) else { throw URLError(.cannotDecodeContentData) }
         return slices[index]
     }
 
-    /// The image's bytes: read from disk for downloaded pages (no network), fetched otherwise.
+    /// One download or file read of the image bytes (the actor method `bytes` shares and stores them).
     private nonisolated static func data(_ url: String, headers: [String: String], session: URLSession) async throws -> Data {
         guard let target = URL(string: url) else { throw URLError(.badURL) }
         if target.isFileURL { return try Data(contentsOf: target) }
@@ -230,12 +322,14 @@ actor ImageLoader {
         return data
     }
 
-    /// Shares `task` with other callers of `key` while it runs, then caches what it made.
-    private func run(_ task: Task<UIImage, Error>, key: String) async throws -> UIImage {
+    /// Shares `task` with other callers of `key` while it runs, then caches what it made. A full-width
+    /// copy (`tracked`) is noted for its page `url`, so it goes when the page leaves the window.
+    private func run(_ task: Task<UIImage, Error>, key: String, url: String, tracked: Bool) async throws -> UIImage {
         inFlight[key] = task
         defer { inFlight[key] = nil }
         let image = try await task.value
         ImageMemoryCache.shared.insert(image, for: key)
+        if tracked { record(key, for: url) }
         return image
     }
 
@@ -243,6 +337,7 @@ actor ImageLoader {
     func diskUsage() -> Int { session.configuration.urlCache?.currentDiskUsage ?? 0 }
 
     func clear() {
+        dropStoredBytes()
         ImageMemoryCache.shared.removeAll()
         session.configuration.urlCache?.removeAllCachedResponses()
     }

@@ -30,31 +30,73 @@ final class PrefetchLimiterTests: XCTestCase {
         XCTFail("timed out")
     }
 
-    func testAtMostTwoRunAtOnceInOrderWithoutDuplicates() async throws {
-        let limiter = PrefetchLimiter(limit: 2)
+    private func jobs(_ keys: [String], _ probe: Probe) -> [(key: String, job: @Sendable () async -> Void)] {
+        keys.map { key in (key: key, job: { @Sendable in await probe.run(key) }) }
+    }
+
+    func testAtMostThreeRunAtOnceInOrderWithoutDuplicates() async throws {
+        let limiter = PrefetchLimiter(limit: 3)
         let probe = Probe()
-        for key in ["0", "1", "2", "3", "4", "5", "0", "5"] {
-            await limiter.enqueue(key) { await probe.run(key) }
-        }
-        try await waitUntil { await probe.started.count == 2 }
+        await limiter.replaceWaiting(with: jobs(["0", "1", "2", "3", "4", "5", "0", "5"], probe))
+        try await waitUntil { await probe.started.count == 3 }
         try await Task.sleep(nanoseconds: 100_000_000)
         let early = await probe.started
-        XCTAssertEqual(early, ["0", "1"])
+        XCTAssertEqual(early.sorted(), ["0", "1", "2"])
         await probe.openGate()
         try await waitUntil { await probe.finished == 6 }
         try await Task.sleep(nanoseconds: 100_000_000)
         let started = await probe.started
         let most = await probe.most
-        XCTAssertEqual(started, ["0", "1", "2", "3", "4", "5"])
-        XCTAssertEqual(most, 2)
+        XCTAssertEqual(started.sorted(), ["0", "1", "2", "3", "4", "5"])
+        XCTAssertEqual(most, 3)
+    }
+
+    func testSharedLimiterRunsThreeAtOnce() async throws {
+        let limiter = PrefetchLimiter.shared
+        let probe = Probe()
+        let keys = (0..<6).map { "shared-\($0)" }
+        await limiter.replaceWaiting(with: jobs(keys, probe))
+        try await waitUntil { await probe.started.count == 3 }
+        try await Task.sleep(nanoseconds: 100_000_000)
+        let early = await probe.started
+        XCTAssertEqual(early.sorted(), Array(keys.prefix(3)))
+        await limiter.cancelAll()
+        await probe.openGate()
+        try await waitUntil { await probe.finished == 3 }
+    }
+
+    func testReplaceWaitingDropsPassedJobsAndKeepsTheNewOrder() async throws {
+        // One at a time, so the order jobs start in is the order they were given.
+        let limiter = PrefetchLimiter(limit: 1)
+        let probe = Probe()
+        await limiter.replaceWaiting(with: jobs(["0", "1", "2", "3"], probe))
+        try await waitUntil { await probe.started.count == 1 }
+        // "1" and "2" were passed; "5" and "4" arrive in the order the reader now wants them.
+        await limiter.replaceWaiting(with: jobs(["3", "5", "4"], probe))
+        await probe.openGate()
+        try await waitUntil { await probe.finished == 4 }
+        try await Task.sleep(nanoseconds: 100_000_000)
+        let started = await probe.started
+        XCTAssertEqual(started, ["0", "3", "5", "4"])
+    }
+
+    func testReplaceWaitingDoesNotAddARunningKeyAgain() async throws {
+        let limiter = PrefetchLimiter(limit: 2)
+        let probe = Probe()
+        await limiter.replaceWaiting(with: jobs(["0", "1", "2"], probe))
+        try await waitUntil { await probe.started.count == 2 }
+        await limiter.replaceWaiting(with: jobs(["1", "2", "0"], probe))
+        await probe.openGate()
+        try await waitUntil { await probe.finished == 3 }
+        try await Task.sleep(nanoseconds: 100_000_000)
+        let started = await probe.started
+        XCTAssertEqual(started, ["0", "1", "2"])
     }
 
     func testCancelAllDropsTheWaitingJobs() async throws {
         let limiter = PrefetchLimiter(limit: 2)
         let probe = Probe()
-        for key in ["0", "1", "2", "3"] {
-            await limiter.enqueue(key) { await probe.run(key) }
-        }
+        await limiter.replaceWaiting(with: jobs(["0", "1", "2", "3"], probe))
         try await waitUntil { await probe.started.count == 2 }
         await limiter.cancelAll()
         await probe.openGate()
