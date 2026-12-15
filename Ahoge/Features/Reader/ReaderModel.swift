@@ -78,8 +78,9 @@ final class ReaderModel: ObservableObject {
     private var navigator: ChapterNavigator!
     /// Sizes of pages decoded so far, by page id.
     private var pageSizes: [String: CGSize] = [:]
-    /// Bumped by each `open`, so a next chapter still loading for the chapter before is dropped.
+    /// Bumped by each `open` and by `close`, so a chapter still loading for the one before is dropped.
     private var generation = 0
+    private var closed = false
 
     init(sourceId: String, manga: LibraryManga, start: ChapterRecord, rules: SkipRules = .current(), display: ChapterDisplay? = nil) {
         self.sourceId = sourceId
@@ -106,8 +107,11 @@ final class ReaderModel: ObservableObject {
     /// Shows only `chapter`, replacing what was loaded, at `page` (its saved page when nil). The time
     /// read so far goes to the chapter before; the clock starts again once `chapter` is ready.
     func open(_ chapter: ChapterRecord, page: Int? = nil, provider: PageProvider, repo: LibraryRepository, now: Date = Date()) async {
+        guard !closed else { return }
         stopClock(repo: repo, now: now)
         generation += 1
+        let generation = generation
+        isLoadingNext = false
         ready = false
         error = nil
         sections = []
@@ -116,6 +120,7 @@ final class ReaderModel: ObservableObject {
         currentPage = 0
         do {
             let loaded = try await provider.pages(for: chapter)
+            guard generation == self.generation else { return }
             let pages = loaded.map(\.sourcePage)
             sections = [Section(chapter: chapter, pages: pages)]
             if case .local? = loaded.first { provider.downloads.readerOpened(chapter) }
@@ -127,10 +132,29 @@ final class ReaderModel: ObservableObject {
             position = itemID(containing: Self.pageID(chapter.url, index))
             try? await Task.sleep(nanoseconds: 60_000_000)
         } catch {
+            guard generation == self.generation else { return }
             self.error = error
         }
+        guard generation == self.generation else { return }
         ready = true
-        if error == nil { updatePreloads(provider: provider) }
+        guard error == nil else { return }
+        windowState = nil
+        updatePreloads(provider: provider, from: PreloadWindow.Entry(chapterURL: chapter.url, index: currentPage))
+        // The view starts the clock and the history when it sees `ready` without an error, so a next
+        // chapter that fails at once has to fail after that.
+        try? await Task.sleep(nanoseconds: 60_000_000)
+        guard generation == self.generation, let section = currentSection else { return }
+        loadNextIfNear(section.chapter, page: currentPage, count: section.pages.count, provider: provider)
+    }
+
+    /// The reader was dismissed: a chapter still loading is dropped, and its preloads and page window go.
+    func close() {
+        guard !closed else { return }
+        closed = true
+        generation += 1
+        isLoadingNext = false
+        windowProvider = nil
+        Self.releaseWindow(owner: windowOwner, after: preloadTask)
     }
 
     /// Moves a new scroll view (after a reading mode change) to the item the old one showed.
@@ -167,6 +191,8 @@ final class ReaderModel: ObservableObject {
     func learnSize(_ size: CGSize, of pageID: String) {
         let old = pageSizes[pageID]
         pageSizes[pageID] = size
+        // A page is decoded ahead only once its size is known.
+        if size != old, let windowProvider, let windowPosition { updatePreloads(provider: windowProvider, from: windowPosition) }
         let wideChanged = PageGeometry.isWide(size) != (old.map(PageGeometry.isWide) ?? false)
         let width = layout.webtoonWidth
         let slicesChanged = PageGeometry.sliceCount(size, maxPixelWidth: width) != (old.map { PageGeometry.sliceCount($0, maxPixelWidth: width) } ?? 1)
@@ -188,10 +214,8 @@ final class ReaderModel: ObservableObject {
             let took = ContinuousClock().measure { repo.saveProgress(item.chapter, page: page, pageCount: count) }
             PerfLog.shared.log("write", "saveProgress \(PerfLog.ms(took)) ms \(item.chapter.name) p\(page + 1)")
             if !wasRead, item.chapter.read { provider.downloads.readerFinished(item.chapter) }
-            updatePreloads(provider: provider)
-            // Mihon starts on the next chapter a few pages before the end, so it is there when reached;
-            // with a big window that is earlier, so the window can continue into it.
-            if count - page <= max(3, preloadSize(provider: provider)) { loadNext(after: item.chapter, provider: provider) }
+            updatePreloads(provider: provider, from: PreloadWindow.Entry(chapterURL: item.chapter.url, index: page))
+            loadNextIfNear(item.chapter, page: page, count: count, provider: provider)
         case .end:
             if let count = sections.first(where: { $0.id == item.chapter.url })?.pages.count, count > 0 {
                 let wasRead = item.chapter.read
@@ -199,7 +223,9 @@ final class ReaderModel: ObservableObject {
                 PerfLog.shared.log("write", "saveProgress \(PerfLog.ms(took)) ms \(item.chapter.name) p\(count)")
                 if !wasRead, item.chapter.read { provider.downloads.readerFinished(item.chapter) }
             }
-            updatePreloads(provider: provider, from: sections.first(where: { $0.id == item.chapter.url }).map { PreloadWindow.Entry(chapterURL: $0.id, index: max($0.pages.count - 1, 0)) })
+            if let section = sections.first(where: { $0.id == item.chapter.url }) {
+                updatePreloads(provider: provider, from: PreloadWindow.Entry(chapterURL: section.id, index: max(section.pages.count - 1, 0)))
+            }
             loadNext(after: item.chapter, provider: provider)
         case .start:
             break
@@ -243,21 +269,30 @@ final class ReaderModel: ObservableObject {
         loadNext(after: last.chapter, provider: provider)
     }
 
+    /// Mihon starts on the next chapter a few pages before the end, so it is there when reached;
+    /// with a big window that is earlier, so the window can continue into it.
+    private func loadNextIfNear(_ chapter: ChapterRecord, page: Int, count: Int, provider: PageProvider) {
+        if count - page <= max(3, preloadSize(provider: provider)) { loadNext(after: chapter, provider: provider) }
+    }
+
     private func loadNext(after chapter: ChapterRecord, provider: PageProvider) {
-        guard chapter.url == sections.last?.id, !isLoadingNext, error == nil, let next = self.chapter(after: chapter) else { return }
+        guard !closed, chapter.url == sections.last?.id, !isLoadingNext, error == nil, let next = self.chapter(after: chapter) else { return }
         isLoadingNext = true
         let generation = generation
-        Task {
-            defer { isLoadingNext = false }
+        // Weak, so a slow source does not keep a closed reader alive.
+        Task { [weak self] in
             do {
                 let pages = try await provider.pages(for: next).map(\.sourcePage)
-                guard generation == self.generation else { return }
+                guard let self, generation == self.generation else { return }
+                isLoadingNext = false
                 if !sections.contains(where: { $0.id == next.url }) {
                     sections.append(Section(chapter: next, pages: pages))
-                    updatePreloads(provider: provider)
+                    if let windowPosition { updatePreloads(provider: provider, from: windowPosition) }
                 }
             } catch {
-                if generation == self.generation { self.error = error }
+                guard let self, generation == self.generation else { return }
+                isLoadingNext = false
+                self.error = error
             }
         }
     }
@@ -268,6 +303,20 @@ final class ReaderModel: ObservableObject {
     private let windowOwner = UUID()
     /// The latest window update; each one waits for the one before, so they apply in the order the user moved.
     private var preloadTask: Task<Void, Never>?
+    /// The page the window was last set around: the last page of a chapter while its end card shows.
+    private(set) var windowPosition: PreloadWindow.Entry?
+    /// The provider of the last window update, for updates that no move asks for.
+    private var windowProvider: PageProvider?
+    /// What the last window update asked for; the same again (another slice of one page) is not repeated.
+    private(set) var windowState: WindowState?
+
+    struct WindowState: Equatable {
+        let urls: [String]
+        let plan: [PreloadWindow.Step]
+        let transform: ImageTransform
+        let width: CGFloat
+        let sliced: Bool
+    }
 
     /// Pages to keep ready ahead: "Pages to preload", or 1 on cellular with "Preload only on Wi-Fi".
     private func preloadSize(provider: PageProvider) -> Int {
@@ -277,72 +326,90 @@ final class ReaderModel: ObservableObject {
         )
     }
 
-    /// Keeps the pages after the current one (or after `from`) downloaded, nearest first, and drops what
-    /// the reader has passed. The nearest pages are decoded as they will be shown, the rest only downloaded.
-    func updatePreloads(provider: PageProvider, from entry: PreloadWindow.Entry? = nil) {
-        guard ready else { return }
-        let current = entry ?? PreloadWindow.Entry(chapterURL: currentChapter.url, index: currentPage)
+    /// Keeps the pages after `current` downloaded, nearest first, and drops what the reader has passed. The
+    /// nearest pages are decoded as they will be shown while they fit the budget, the rest only downloaded.
+    private func updatePreloads(provider: PageProvider, from current: PreloadWindow.Entry) {
+        guard ready, !closed else { return }
+        windowPosition = current
+        windowProvider = provider
         let window = PreloadWindow(chapters: sections.map { ($0.id, $0.pages.count) }, current: current, ahead: preloadSize(provider: provider))
         let byChapter = Dictionary(sections.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         func pageAt(_ entry: PreloadWindow.Entry) -> SourcePage? {
             byChapter[entry.chapterURL].flatMap { $0.pages.indices.contains(entry.index) ? $0.pages[entry.index] : nil }
         }
-        let urls = Set(window.kept.compactMap { pageAt($0)?.url })
+        let urls = window.kept.compactMap { pageAt($0)?.url }
         let transform = transform
         let width = layout.webtoonWidth
-        let slice: Int? = layout.sliceTall ? 0 : nil
+        let sliced = layout.sliceTall
+        let slice: Int? = sliced ? 0 : nil
+        func decodedBytes(_ entry: PreloadWindow.Entry) -> Int? {
+            guard let page = pageAt(entry),
+                  let size = pageSizes[Self.pageID(entry.chapterURL, entry.index)] ?? ImageMemoryCache.shared.size(of: page.url) else { return nil }
+            return PreloadWindow.decodedBytes(size, maxPixelWidth: sliced ? width : ImageLoader.maxPixelWidth, sliced: sliced)
+        }
+        let plan = window.plan(decodedBytes: decodedBytes)
+        let state = WindowState(urls: urls, plan: plan, transform: transform, width: width, sliced: sliced)
+        guard state != windowState else { return }
+        windowState = state
+        let owner = windowOwner
         var jobs: [(key: String, job: @Sendable () async -> Void)] = []
-        for (number, next) in window.ahead.enumerated() {
+        for step in plan {
+            let next = step.entry
             guard let page = pageAt(next), let section = byChapter[next.chapterURL] else { continue }
             let id = Self.pageID(next.chapterURL, next.index)
             let label = "\(section.chapter.name) p\(next.index + 1)"
-            if number < PreloadWindow.decoded {
+            switch step.action {
+            case .decode:
                 let logLabel = (slice.map { "\(label) s\($0)" } ?? label) + " prefetch"
                 let key = slice.map { ImageLoader.sliceKey(page.url, $0, maxPixelWidth: width, transform: transform) }
                     ?? ImageLoader.cacheKey(page.url, maxPixelWidth: ImageLoader.maxPixelWidth, transform: transform)
                 jobs.append((key: key, job: { [weak self] in
+                    // The page may have been passed just as the job started.
+                    guard await ImageLoader.shared.isInWindow(page.url, owner: owner) else { return }
                     let loaded: Bool
                     if let slice {
                         loaded = (try? await ImageLoader.shared.slice(slice, of: page.url, headers: page.headers, maxPixelWidth: width, transform: transform, priority: .utility, label: logLabel)) != nil
                     } else {
-                        loaded = (try? await ImageLoader.shared.image(page.url, headers: page.headers, transform: transform, priority: .utility, label: logLabel)) != nil
+                        loaded = (try? await ImageLoader.shared.image(page.url, headers: page.headers, transform: transform, priority: .utility, forReader: true, label: logLabel)) != nil
                     }
                     guard loaded, let size = ImageMemoryCache.shared.size(of: page.url) else { return }
                     await self?.learnSize(size, of: id)
                 }))
-            } else {
+            case .download:
                 jobs.append((key: "preload " + page.url, job: { [weak self] in
+                    guard await ImageLoader.shared.isInWindow(page.url, owner: owner) else { return }
                     guard let size = try? await ImageLoader.shared.preload(page.url, headers: page.headers, label: label + " preload") else { return }
                     await self?.learnSize(size, of: id)
                 }))
             }
         }
-        let owner = windowOwner
         let previous = preloadTask
         previous?.cancel()
-        preloadTask = Task { [weak self] in
+        preloadTask = Task {
             await previous?.value
             guard !Task.isCancelled else { return }
+            // First, or jobs of passed pages would start in the places of the downloads stopped next.
+            await PrefetchLimiter.shared.cancelAll(owner: owner)
             await ImageLoader.shared.setPageWindow(urls, owner: owner)
-            // Superseded while the window was being set: the newer update sets its own jobs.
+            // Superseded while the window was being set (the newer update sets its own jobs), or closed.
             guard !Task.isCancelled else { return }
-            // The reader closed meanwhile; its deinit may already have cleared the window.
-            guard self != nil else {
-                await ImageLoader.shared.clearPageWindow(owner: owner)
-                return
-            }
-            await PrefetchLimiter.shared.replaceWaiting(with: jobs)
+            await PrefetchLimiter.shared.replaceWaiting(with: jobs, owner: owner)
         }
     }
 
-    /// The reader closed: its waiting preloads and its page window are not needed.
-    deinit {
-        let owner = windowOwner
+    /// Drops the reader's waiting preloads and its page window, once its last update is over so that
+    /// cannot set them again. Another reader's are left alone.
+    private nonisolated static func releaseWindow(owner: UUID, after update: Task<Void, Never>?) {
+        update?.cancel()
         Task {
-            await PrefetchLimiter.shared.cancelAll()
+            await update?.value
+            await PrefetchLimiter.shared.cancelAll(owner: owner)
             await ImageLoader.shared.clearPageWindow(owner: owner)
         }
     }
+
+    /// For a reader that went away without `close`.
+    deinit { Self.releaseWindow(owner: windowOwner, after: preloadTask) }
 
     private func rebuildItems() {
         items = buildItems()

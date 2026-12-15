@@ -64,6 +64,21 @@ struct ReaderPageView: View {
 
     private var logLabel: String? { label.isEmpty ? nil : slice.map { "\(label) s\($0)" } ?? label }
 
+    /// The page's image. The loader stops a download whose page left the reader's window; while this view is
+    /// still on screen it asks again.
+    private func load() async throws -> UIImage {
+        while true {
+            do {
+                if let slice {
+                    return try await ImageLoader.shared.slice(slice, of: page.url, headers: page.headers, maxPixelWidth: decodeWidth, transform: transform, label: logLabel)
+                }
+                return try await ImageLoader.shared.image(page.url, headers: page.headers, transform: transform, forReader: true, label: logLabel)
+            } catch is CancellationError {
+                try Task.checkCancellation()
+            }
+        }
+    }
+
     private static func cacheKey(_ url: String, transform: ImageTransform, slice: Int?, width: CGFloat) -> String {
         slice.map { ImageLoader.sliceKey(url, $0, maxPixelWidth: width, transform: transform) } ?? ImageLoader.cacheKey(url, maxPixelWidth: ImageLoader.maxPixelWidth, transform: transform)
     }
@@ -99,11 +114,7 @@ struct ReaderPageView: View {
             guard image == nil || loadedKey != key else { return }
             failed = false
             do {
-                let loaded = if let slice {
-                    try await ImageLoader.shared.slice(slice, of: page.url, headers: page.headers, maxPixelWidth: decodeWidth, transform: transform, label: logLabel)
-                } else {
-                    try await ImageLoader.shared.image(page.url, headers: page.headers, transform: transform, label: logLabel)
-                }
+                let loaded = try await load()
                 // Cancelled means the page left the screen while loading: taking the image now would
                 // keep it off screen, where `.onDisappear` has already let go.
                 guard !Task.isCancelled else { return }
@@ -112,6 +123,8 @@ struct ReaderPageView: View {
                 image = loaded
                 loadedKey = key
                 ShownPages.register(loaded, key: key)
+            } catch is CancellationError {
+                // Off screen; the task runs again when the page is back.
             } catch {
                 failed = true
             }

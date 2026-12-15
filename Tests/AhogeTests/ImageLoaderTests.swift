@@ -157,6 +157,7 @@ final class ImageLoaderTests: XCTestCase {
         private static let lock = NSLock()
         nonisolated(unsafe) private static var counts: [String: Int] = [:]
         nonisolated(unsafe) static var body = Data()
+        private var stopped = false
 
         static func requests(_ url: String) -> Int {
             lock.lock()
@@ -174,6 +175,10 @@ final class ImageLoaderTests: XCTestCase {
             Self.lock.unlock()
             // Long enough for two callers to overlap; no-store, so the URL cache never answers.
             DispatchQueue.global().asyncAfter(deadline: .now() + 0.3) { [self] in
+                Self.lock.lock()
+                let stopped = stopped
+                Self.lock.unlock()
+                guard !stopped else { return }
                 let response = HTTPURLResponse(url: url, statusCode: 200, httpVersion: nil, headerFields: ["Cache-Control": "no-store", "Content-Type": "image/png"])!
                 client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
                 client?.urlProtocol(self, didLoad: Self.body)
@@ -181,12 +186,128 @@ final class ImageLoaderTests: XCTestCase {
             }
         }
 
-        override func stopLoading() {}
+        override func stopLoading() {
+            Self.lock.lock()
+            stopped = true
+            Self.lock.unlock()
+        }
     }
 
     private func pageLoader() -> (loader: ImageLoader, url: String) {
         PageStub.body = png(width: 40, height: 60)
-        return (ImageLoader(protocolClasses: [PageStub.self]), "https://page.test/\(UUID().uuidString).png")
+        return (ImageLoader(protocolClasses: [PageStub.self]), pageURL())
+    }
+
+    private func pageURL() -> String { "https://page.test/\(UUID().uuidString).png" }
+
+    private func waitForRequest(_ url: String, count: Int = 1) async throws {
+        for _ in 0..<400 {
+            if PageStub.requests(url) >= count { return }
+            try await Task.sleep(nanoseconds: 5_000_000)
+        }
+        XCTFail("no request for \(url)")
+    }
+
+    private func assertCancelled(_ task: Task<some Sendable, Error>, line: UInt = #line) async {
+        do {
+            _ = try await task.value
+            XCTFail("the download finished", line: line)
+        } catch {
+            XCTAssertTrue(error is CancellationError, "\(error)", line: line)
+        }
+    }
+
+    func testADownloadThatLeavesTheWindowIsCancelledAndOneThatStaysIsNot() async throws {
+        let (loader, passed) = pageLoader()
+        let stays = pageURL()
+        let owner = UUID()
+        await loader.setPageWindow([passed, stays], owner: owner)
+        let passedTask = Task { try await loader.preload(passed) }
+        let staysTask = Task { try await loader.preload(stays) }
+        try await waitForRequest(passed)
+        try await waitForRequest(stays)
+        await loader.setPageWindow([stays], owner: owner)
+        await assertCancelled(passedTask)
+        let size = try await staysTask.value
+        XCTAssertEqual(size, CGSize(width: 40, height: 60))
+    }
+
+    func testAPageCancelledWhileDecodingLoadsWhenAskedAgain() async throws {
+        let (loader, url) = pageLoader()
+        let owner = UUID()
+        await loader.setPageWindow([url], owner: owner)
+        let first = Task { try await loader.image(url, forReader: true) }
+        try await waitForRequest(url)
+        await loader.setPageWindow([], owner: owner)
+        // At once, before the stopped load has cleaned up.
+        let again = try await loader.image(url, forReader: true)
+        XCTAssertEqual(again.cgImage?.width, 40)
+        await assertCancelled(first)
+        XCTAssertEqual(PageStub.requests(url), 2)
+        ImageMemoryCache.shared.remove(url)
+    }
+
+    func testACoverIsNotCancelled() async throws {
+        let (loader, cover) = pageLoader()
+        let shared = pageURL()
+        let owner = UUID()
+        await loader.setPageWindow([shared], owner: owner)
+        let coverTask = Task { try await loader.image(cover, maxPixelWidth: 360) }
+        // The same image as a page and as a cover.
+        let pageTask = Task { try await loader.preload(shared) }
+        try await waitForRequest(cover)
+        try await waitForRequest(shared)
+        let sharedCover = Task { try await loader.image(shared, maxPixelWidth: 360) }
+        try await Task.sleep(nanoseconds: 50_000_000)
+        await loader.setPageWindow([], owner: owner)
+        let image = try await coverTask.value
+        XCTAssertEqual(image.cgImage?.width, 40)
+        let sharedImage = try await sharedCover.value
+        XCTAssertEqual(sharedImage.cgImage?.width, 40)
+        _ = try await pageTask.value
+        XCTAssertEqual(PageStub.requests(cover), 1)
+        XCTAssertEqual(PageStub.requests(shared), 1)
+    }
+
+    func testAPageThatDoesNotFitTheStoreIsRequestedOnceWhileItStays() async throws {
+        PageStub.body = png(width: 40, height: 60)
+        let loader = ImageLoader(protocolClasses: [PageStub.self], byteStoreLimit: 1)
+        let url = pageURL()
+        let owner = UUID()
+        await loader.setPageWindow([url], owner: owner)
+        _ = try await loader.preload(url)
+        await loader.setPageWindow([pageURL(), url], owner: owner)
+        let size = try await loader.preload(url)
+        XCTAssertEqual(size, CGSize(width: 40, height: 60))
+        XCTAssertEqual(PageStub.requests(url), 1)
+        // Back after leaving, it is requested again.
+        await loader.setPageWindow([], owner: owner)
+        await loader.setPageWindow([url], owner: owner)
+        _ = try await loader.preload(url)
+        XCTAssertEqual(PageStub.requests(url), 2)
+    }
+
+    func testANearerPageReplacesTheFarthestInAFullStore() async throws {
+        PageStub.body = png(width: 40, height: 60)
+        let loader = ImageLoader(protocolClasses: [PageStub.self], byteStoreLimit: PageStub.body.count * 2)
+        let (near, middle, far, farthest) = (pageURL(), pageURL(), pageURL(), pageURL())
+        await loader.setPageWindow([near, middle, far, farthest], owner: UUID())
+        for url in [middle, far, near, farthest] { _ = try await loader.preload(url) }
+        // `near` took the place of `far`; `farthest` found no page farther than itself.
+        for url in [near, middle, far, farthest] { _ = try await loader.image(url) }
+        XCTAssertEqual([near, middle, far, farthest].map(PageStub.requests), [1, 1, 2, 2])
+        for url in [near, middle, far, farthest] { ImageMemoryCache.shared.remove(url) }
+    }
+
+    func testAFileOfKnownSizeIsNotReadAgain() async throws {
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).png")
+        try png(width: 40, height: 60).write(to: file)
+        let url = file.absoluteString
+        let first = try await ImageLoader.shared.preload(url)
+        XCTAssertEqual(first, CGSize(width: 40, height: 60))
+        try FileManager.default.removeItem(at: file)
+        let again = try await ImageLoader.shared.preload(url)
+        XCTAssertEqual(again, first)
     }
 
     func testTwoCallersOfOnePageMakeOneDownload() async throws {

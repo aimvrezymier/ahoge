@@ -15,8 +15,10 @@ final class ReaderModelTests: XCTestCase {
     }
 
     /// Holds a chapter's page lookup until the test opens it.
+    @MainActor
     private final class Gate {
         private var continuation: CheckedContinuation<Void, Error>?
+        private(set) var opened = false
         var isWaiting: Bool { continuation != nil }
 
         func wait() async throws {
@@ -26,6 +28,7 @@ final class ReaderModelTests: XCTestCase {
         func open(throwing error: Error? = nil) {
             if let error { continuation?.resume(throwing: error) } else { continuation?.resume() }
             continuation = nil
+            opened = true
         }
     }
 
@@ -55,9 +58,9 @@ final class ReaderModelTests: XCTestCase {
         return Reader(repo: repo, manga: manga, model: model, provider: provider)
     }
 
-    private func waitUntil(_ condition: () -> Bool) async throws {
+    private func waitUntil(_ condition: () async -> Bool) async throws {
         for _ in 0..<400 {
-            if condition() { return }
+            if await condition() { return }
             try await Task.sleep(nanoseconds: 10_000_000)
         }
         XCTFail("timed out")
@@ -73,9 +76,110 @@ final class ReaderModelTests: XCTestCase {
         try await waitUntil { gate.isWaiting }
         await model.open(reader.manga.chapter(4), provider: reader.provider, repo: reader.repo)
         gate.open(throwing: error)
-        try await waitUntil { !model.isLoadingNext }
-        XCTAssertEqual(model.sections.map(\.id), ["/c/4"])
+        // Chapter 4 is short, so opening it loads chapter 5; only chapter 6 was asked for before the jump.
+        try await waitUntil { model.sections.count == 2 }
+        try await Task.sleep(nanoseconds: 100_000_000)
+        XCTAssertEqual(model.sections.map(\.id), ["/c/4", "/c/5"])
         XCTAssertNil(model.error)
+    }
+
+    private actor Counter {
+        private(set) var count = 0
+        func add() { count += 1 }
+    }
+
+    func testAClosedReadersLateChapterLeavesAnotherReadersWindowAndJobs() async throws {
+        let gate = Gate()
+        let reader = try reader(chapters: 6, start: 5, gate: gate, gatedChapter: "/c/6")
+        let model = reader.model
+        await model.open(reader.manga.chapter(5), provider: reader.provider, repo: reader.repo)
+        try await waitUntil { gate.isWaiting }
+
+        // Another reader opens: its window, and more jobs than run at once.
+        let other = UUID()
+        let page = "https://other.test/\(UUID().uuidString).png"
+        await ImageLoader.shared.setPageWindow([page], owner: other)
+        let release = Gate()
+        let finished = Counter()
+        let jobs: [(key: String, job: @Sendable () async -> Void)] = (0..<6).map { number in
+            (key: "\(page) \(number)", job: { @Sendable in
+                while await !release.opened { try? await Task.sleep(nanoseconds: 5_000_000) }
+                await finished.add()
+            })
+        }
+        await PrefetchLimiter.shared.replaceWaiting(with: jobs, owner: other)
+
+        // The first reader goes only now, with the other's jobs still waiting.
+        model.close()
+        try await Task.sleep(nanoseconds: 200_000_000)
+        gate.open()
+        try await Task.sleep(nanoseconds: 200_000_000)
+        XCTAssertEqual(model.sections.map(\.id), ["/c/5"])
+        XCTAssertFalse(model.isLoadingNext)
+        let kept = await ImageLoader.shared.isInWindow(page, owner: other)
+        XCTAssertTrue(kept)
+        release.open()
+        try await waitUntil { await finished.count == 6 }
+        await ImageLoader.shared.clearPageWindow(owner: other)
+    }
+
+    func testAClosedReaderIsNotKeptAliveByALateChapter() async throws {
+        let gate = Gate()
+        var reader: Reader? = try reader(chapters: 6, start: 5, gate: gate, gatedChapter: "/c/6")
+        weak var model: ReaderModel?
+        model = reader?.model
+        if let reader { await reader.model.open(reader.manga.chapter(5), provider: reader.provider, repo: reader.repo) }
+        try await waitUntil { gate.isWaiting }
+        model?.close()
+        reader = nil
+        try await waitUntil { model == nil }
+        gate.open()
+    }
+
+    func testLearningASizePlansThePagesAheadAgain() async throws {
+        let reader = try reader(chapters: 1, pageCount: 20, start: 1)
+        let model = reader.model
+        model.layout = ReaderModel.Layout(sliceTall: true, webtoonWidth: 1179)
+        await model.open(reader.manga.chapter(1), page: 4, provider: reader.provider, repo: reader.repo)
+        func learn(_ index: Int, height: CGFloat) {
+            model.learnSize(CGSize(width: 1179, height: height), of: ReaderModel.pageID("/c/1", index))
+        }
+        func nearest() -> [PreloadWindow.Step.Action]? { model.windowState.map { $0.plan.prefix(2).map(\.action) } }
+        XCTAssertEqual(model.windowState?.plan.first?.entry, PreloadWindow.Entry(chapterURL: "/c/1", index: 5))
+        XCTAssertEqual(nearest(), [.download, .download])
+        learn(4, height: 1700)
+        learn(5, height: 1700)
+        XCTAssertEqual(nearest(), [.decode, .download])
+        // 90 MiB decoded: known, but over the budget.
+        learn(6, height: 20000)
+        XCTAssertEqual(nearest(), [.decode, .download])
+        learn(6, height: 1700)
+        XCTAssertEqual(nearest(), [.decode, .decode])
+    }
+
+    func testOpeningOnTheLastPageLoadsTheNextChapter() async throws {
+        let reader = try reader(chapters: 3, pageCount: 30, start: 1)
+        let model = reader.model
+        await model.open(reader.manga.chapter(1), page: 29, provider: reader.provider, repo: reader.repo)
+        try await waitUntil { model.sections.map(\.id) == ["/c/1", "/c/2"] }
+        // Far from the end nothing more is loaded.
+        await model.open(reader.manga.chapter(1), page: 0, provider: reader.provider, repo: reader.repo)
+        try await Task.sleep(nanoseconds: 200_000_000)
+        XCTAssertEqual(model.sections.map(\.id), ["/c/1"])
+    }
+
+    func testTheWindowStaysAtTheEndCardWhenTheNextChapterArrives() async throws {
+        let gate = Gate()
+        let reader = try reader(chapters: 2, pageCount: 30, start: 1, gate: gate, gatedChapter: "/c/2")
+        let model = reader.model
+        await model.open(reader.manga.chapter(1), page: 10, provider: reader.provider, repo: reader.repo)
+        model.position = "end\n/c/1"
+        model.positionChanged(repo: reader.repo, provider: reader.provider)
+        try await waitUntil { gate.isWaiting }
+        gate.open()
+        try await waitUntil { model.sections.count == 2 }
+        XCTAssertEqual(model.currentPage, 10)
+        XCTAssertEqual(model.windowPosition, PreloadWindow.Entry(chapterURL: "/c/1", index: 29))
     }
 
     func testNextChapterLoadedBeforeAJumpIsDropped() async throws {

@@ -1,6 +1,6 @@
 # 02 — Keep the page window right under fast scrolling, tall pages and closing
 
-- **Status:** todo
+- **Status:** done
 - **Blocked by:** 01
 - **Change type:** logic
 - **Model:** opus  <!-- cancellation and shared state across two actors; none of it can be run here -->
@@ -31,8 +31,8 @@ The nearest page is not held up by downloads of passed pages, tall pages are not
 - Opening on the last page loads the next chapter.
 
 ## Done when
-- [ ] `Scripts/test-on-phone.sh --compile` exits 0, run in WSL from a login shell
-- [ ] `xtool dev build -c release` exits 0 with no new warnings in the changed files
+- [x] `Scripts/test-on-phone.sh --compile` exits 0, run in WSL from a login shell
+- [x] `xtool dev build -c release` exits 0 with no new warnings in the changed files
 
 The tests are written, not run, until the push to GitHub (DECISIONS.md Q7).
 

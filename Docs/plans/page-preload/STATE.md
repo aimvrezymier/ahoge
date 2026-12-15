@@ -22,3 +22,5 @@ A gate is passed only when its line is ticked with a date. Fast lane marks spec 
 - 2026-12-16 01:26: ticket 01 approved by user ("Yes, build it"); stage → implement. reconcile: OK (no done tickets)
 - 2026-12-16 01:42: ticket 01 done after 1 fix round; final review next
 - 2026-12-16 01:44: final review: 0 high, 4 medium, 3 low. Ticket 02 written for them, waiting for the user's approval; not installed
+- 2026-12-16 01:46: ticket 02 approved by user ("Yes, fix them"); stage → implement. reconcile: OK (01 e7638a7)
+- 2026-12-16 02:05: ticket 02 done after 1 fix round; stage → verify. Not installed: waiting for the user's "before" log
