@@ -31,7 +31,7 @@ final class TitleRefreshTests: XCTestCase {
         XCTAssertEqual(result.manga.title, "From source")
         XCTAssertEqual(result.manga.author, "A")
         XCTAssertEqual(result.manga.chapters.count, 3)
-        XCTAssertEqual(result.newChapters, [], "a title's first fetch is not new chapters")
+        XCTAssertTrue(result.newChapters.isEmpty, "a title's first fetch is not new chapters")
     }
 
     func testReportsOnlyChaptersThatWereNotThereBefore() async throws {
