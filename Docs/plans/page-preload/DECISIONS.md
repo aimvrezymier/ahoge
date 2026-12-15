@@ -27,7 +27,7 @@ When the user scrolls fast, the next pages are not loaded and they have to wait.
 - Fact (Verified, BackupPreferences.swift, SettingsSearch.swift): a new setting must be added to the backup list and the settings search.
 - Q4 Default and cellular: starts at 5, and cellular uses the same number. "Preload only on Wi-Fi" keeps cellular at 1. (rejected: a separate cellular number)
 - Q5 Next chapter: the window continues into the next chapter. (rejected: stopping at the chapter's end)
-- Q6 Measuring: compare shared "Reader performance logging" logs of a fast scroll through a chapter, before and after. (rejected: by feel)
+- Q6 Measuring: compare shared "Reader performance logging" logs of a fast scroll through a chapter, before and after. (rejected: by feel) Changed 2026-12-16: the user installed without the before log, so the result is judged by feel plus any after log.
 - Q7 Testing and release: build locally and install on the phone for the user to try. Once accepted, merge into main, push to GitHub and run the full tests once. The push is needed because the updater installs GitHub main only. (rejected: CI after every step)
 - Downloaded bytes of the window stay in a small memory store, and only the closest pages are decoded. (rejected: new disk storage; decoding the whole window)
 
