@@ -1,7 +1,7 @@
 # State: page-preload
 
 - **Lane:** fast
-- **Stage:** verify
+- **Stage:** retro
 - **Branch:** yaaw/page-preload
 - **Base:** main
 
@@ -11,7 +11,7 @@ A gate is passed only when its line is ticked with a date. Fast lane marks spec 
 - [x] interrogate approved: 2026-12-16
 - [x] spec approved: n/a (fast lane)
 - [x] plan approved: n/a (fast lane)
-- [ ] verify accepted by user:
+- [x] verify accepted by user: 2026-12-24
 - [ ] retro done:
 
 ## Log
@@ -25,3 +25,4 @@ A gate is passed only when its line is ticked with a date. Fast lane marks spec 
 - 2026-12-16 01:46: ticket 02 approved by user ("Yes, fix them"); stage → implement. reconcile: OK (01 e7638a7)
 - 2026-12-16 02:05: ticket 02 done after 1 fix round; stage → verify. Not installed: waiting for the user's "before" log
 - 2026-12-16 02:10: user chose to install without the "before" log, so there is no baseline to compare with. 7537164 installed over USB as build 333 (Successfully installed; the phone lists 333). The updater still records 51e40e8 and may put it back when it re-signs, from 2026-12-19 02:00. Waiting for the user checks
+- 2026-12-24 16:47: 1ecea22 installed over Wi-Fi as build 336, with a fix for the Updates rows. Accepted by user ("Both work"); stage → retro. Merging into main, with the full tests on CI after the push
