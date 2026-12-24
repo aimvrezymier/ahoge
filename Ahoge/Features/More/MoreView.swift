@@ -168,7 +168,7 @@ struct MoreView: View {
                 .themedRows()
 
                 Section("About") {
-                    Link(destination: URL(string: "https://github.com/QuackyPROG/ahoge")!) {
+                    Link(destination: URL(string: "https://github.com/aimvrezymier/ahoge")!) {
                         Label { Text("Source code").foregroundStyle(.primary) } icon: { SettingsIcon(systemName: "chevron.left.forwardslash.chevron.right", color: .gray) }
                     }
                     NavigationLink { LicensesView() } label: {

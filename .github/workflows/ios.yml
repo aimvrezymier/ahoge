@@ -58,7 +58,7 @@ jobs:
       - name: Warn if the conformance file is out of date
         run: |
           if [ -f Tests/AhogeTests/Resources/host-api-conformance.json ]; then
-            curl -fsSL https://raw.githubusercontent.com/QuackyPROG/ahoge-extension/main/runtime/host-api-conformance.json -o /tmp/conformance.json
+            curl -fsSL https://raw.githubusercontent.com/aimvrezymier/ahoge-extension/main/runtime/host-api-conformance.json -o /tmp/conformance.json
             cmp -s /tmp/conformance.json Tests/AhogeTests/Resources/host-api-conformance.json || echo "::warning::host-api-conformance.json differs from ahoge-extension main; run Scripts/sync-conformance.sh"
           fi
       - name: Test

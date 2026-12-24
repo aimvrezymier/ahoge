@@ -1,13 +1,13 @@
 # Ahoge
 
 A free, open-source manga reader for iOS modeled on [Mihon](https://github.com/mihonapp/mihon).
-Sources are JavaScript extensions from [ahoge-extension](https://github.com/QuackyPROG/ahoge-extension).
+Sources are JavaScript extensions from [ahoge-extension](https://github.com/aimvrezymier/ahoge-extension).
 
 ## Install
 
 Ahoge has no App Store build. Build and install it with xtool, as below. A free Apple ID signs apps for 7 days, and More shows when yours runs out.
 
-CI also packages an unsigned IPA on every [iOS workflow run](https://github.com/QuackyPROG/ahoge/actions/workflows/ios.yml), for signing with your own tool.
+CI also packages an unsigned IPA on every [iOS workflow run](https://github.com/aimvrezymier/ahoge/actions/workflows/ios.yml), for signing with your own tool.
 
 ## Develop
 

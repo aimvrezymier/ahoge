@@ -23,7 +23,7 @@ done
 here="$(cd "$(dirname "$0")" && pwd)"
 . "$here/push-policy.sh"
 home="${AHOGE_PUSH_DIR:-$HOME/.ahoge-push}"
-remote="https://github.com/QuackyPROG/ahoge.git"
+remote="https://github.com/aimvrezymier/ahoge.git"
 mkdir -p "$home"
 
 log() { echo "$(date '+%F %T') $*"; }
