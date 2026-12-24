@@ -149,4 +149,32 @@ final class ExtensionStoreTests: XCTestCase {
         let reloaded = ExtensionStore(directory: directory, client: RepoClient(transport: StubTransport.text("", status: 500)))
         XCTAssertEqual(reloaded.repos.map(\.url), [indexURL])
     }
+
+    func testSavedAddressesOfTheMovedRepositoryAreUpdatedOnLoad() async throws {
+        let old = "https://raw.githubusercontent.com/QuackyPROG/ahoge-extension/repo/"
+        let new = "https://raw.githubusercontent.com/aimvrezymier/ahoge-extension/repo/"
+        XCTAssertEqual(ExtensionStore.defaultRepoURL, new + "index.json")
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        let state = """
+        {"repos":[{"url":"\(old)index.json","name":"Ahoge"},{"url":"\(new)index.json","name":"Again"},{"url":"\(indexURL)","name":"Other"}],
+        "installed":[{"id":"en.demo","repoURL":"\(old)index.json","name":"Demo","lang":"en","version":"1.0.0","nsfw":false,
+        "baseUrl":"https://demo.test","iconURL":"\(old)icons/en.demo.png","sha256":"x"},
+        {"id":"en.other","repoURL":"\(indexURL)","name":"Other","lang":"en","version":"1.0.0","nsfw":false,"baseUrl":"https://other.test","sha256":"y"}]}
+        """
+        try Data(state.utf8).write(to: directory.appendingPathComponent("state.json"))
+
+        let store = ExtensionStore(directory: directory, client: RepoClient(transport: StubTransport.text(index())))
+        XCTAssertEqual(store.repos.map(\.url), [new + "index.json", indexURL])
+        XCTAssertEqual(store.repos.map(\.name), ["Ahoge", "Other"])
+        XCTAssertEqual(store.installed.map(\.repoURL), [new + "index.json", indexURL])
+        XCTAssertEqual(store.installed.map(\.iconURL), [new + "icons/en.demo.png", nil])
+
+        // An old link to the same repository does not add it a second time.
+        do {
+            try await store.addRepo(old + "index.json")
+            XCTFail("expected a duplicate error")
+        } catch {
+            XCTAssertEqual(error as? RepoError, .duplicate(new + "index.json"))
+        }
+    }
 }

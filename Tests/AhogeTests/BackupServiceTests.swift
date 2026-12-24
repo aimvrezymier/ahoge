@@ -141,6 +141,19 @@ final class BackupServiceTests: XCTestCase {
         XCTAssertEqual(report.failedRepos, ["https://repo.test/index.json"])
     }
 
+    func testBackupWithTheOldAddressOfAnAddedRepositoryIsNotAFailure() async throws {
+        let store = ExtensionStore(
+            directory: FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString),
+            client: RepoClient(transport: StubTransport.text(#"{"schema":1,"name":"Ahoge","sources":[]}"#))
+        )
+        try await store.addRepo(ExtensionStore.defaultRepoURL)
+        let old = "https://raw.githubusercontent.com/QuackyPROG/ahoge-extension/repo/index.json"
+        let backup = Backup(createdAt: Date(timeIntervalSince1970: 5000), repos: [old])
+        let report = await BackupService.restore(backup, into: try LibraryRepository.inMemory(), store: store, defaults: defaults(), includingSettings: false)
+        XCTAssertEqual(report.failedRepos, [])
+        XCTAssertEqual(store.repos.map(\.url), [ExtensionStore.defaultRepoURL])
+    }
+
     func testOnlyListedPreferencesAreRestored() async throws {
         let target = try LibraryRepository.inMemory()
         let backup = Backup(

@@ -90,7 +90,7 @@ enum BackupService {
     static func restore(_ backup: Backup, into repo: LibraryRepository, store: ExtensionStore, defaults: UserDefaults, includingSettings: Bool) async -> RestoreReport {
         var report = RestoreReport()
 
-        for url in backup.repos where !store.repos.contains(where: { $0.url == url }) {
+        for url in backup.repos.map(ExtensionStore.currentURL) where !store.repos.contains(where: { $0.url == url }) {
             do { try await store.addRepo(url) } catch { report.failedRepos.append(url) }
         }
         for id in backup.installedSourceIds where !store.installed.contains(where: { $0.id == id }) {

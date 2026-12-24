@@ -3,7 +3,14 @@ import Foundation
 /// Repositories, their indexes, and installed source scripts (stored in Application Support).
 @MainActor
 final class ExtensionStore: ObservableObject {
-    static let defaultRepoURL = "https://raw.githubusercontent.com/QuackyPROG/ahoge-extension/repo/index.json"
+    static let defaultRepoURL = movedTo + "repo/index.json"
+    private nonisolated static let movedFrom = "https://raw.githubusercontent.com/QuackyPROG/ahoge-extension/"
+    private nonisolated static let movedTo = "https://raw.githubusercontent.com/aimvrezymier/ahoge-extension/"
+
+    /// The address after Ahoge's own repository moved on GitHub. Saved lists, backups and links may still hold the old one.
+    nonisolated static func currentURL(_ url: String) -> String {
+        url.hasPrefix(movedFrom) ? movedTo + url.dropFirst(movedFrom.count) : url
+    }
 
     private struct State: Codable {
         var repos: [ExtensionRepo] = []
@@ -34,7 +41,7 @@ final class ExtensionStore: ObservableObject {
     // MARK: Repositories
 
     func addRepo(_ urlString: String) async throws {
-        let url = urlString.trimmingCharacters(in: .whitespacesAndNewlines)
+        let url = Self.currentURL(urlString.trimmingCharacters(in: .whitespacesAndNewlines))
         guard !repos.contains(where: { $0.url == url }) else { throw RepoError.duplicate(url) }
         let index = try await client.fetchIndex(url)
         repos.append(ExtensionRepo(url: url, name: index.name))
@@ -163,8 +170,16 @@ final class ExtensionStore: ObservableObject {
         }
         do {
             let state = try JSONDecoder().decode(State.self, from: data)
+            var seen = Set<String>()
             repos = state.repos
-            installed = state.installed
+                .map { ExtensionRepo(url: Self.currentURL($0.url), name: $0.name) }
+                .filter { seen.insert($0.url).inserted }
+            installed = state.installed.map { item in
+                var item = item
+                item.repoURL = Self.currentURL(item.repoURL)
+                item.iconURL = item.iconURL.map(Self.currentURL)
+                return item
+            }
         } catch {
             let formatter = DateFormatter()
             formatter.locale = Locale(identifier: "en_US_POSIX")
