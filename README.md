@@ -48,6 +48,9 @@ An iOS app can't install itself, so updates come from the PC. Once the first `xt
 2. On the iPhone, turn off Private Wi-Fi Address for your network (Settings > Wi-Fi > (i)). Windows pairs by the real address, so it ignores the phone otherwise.
 3. Check the phone is listed with the cable out, with `bash Scripts/wsl-usbmux.sh` running: `xtool devices --network`.
 4. In PowerShell, from the repo root: `.\Scripts\install-push-task.ps1 -Branch main`
+5. In the same place: `.\Scripts\warn-expiry.ps1 -Install`. It shows a Windows notification when the app was last signed over 5 days ago.
+
+The Apple Devices app must be open, or the PC can't reach the phone.
 
 Every 6 hours, `Scripts/push-to-phone.sh` builds new commits on that branch in its own clone (`~/.ahoge-push`), installs them, and re-signs after 3 days. It skips a run when the phone can't be reached. It won't install a branch that lacks the commit on the phone, because older builds can't read a newer library. Its log is `~/.ahoge-push/push.log`.
 

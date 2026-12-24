@@ -198,6 +198,9 @@ struct ReaderView: View {
         .onDisappear {
             perfMonitor?.stop()
             model.stopClock(repo: repo)
+            // This can also run while something covers the reader. RootView presents it from
+            // `navigator.reader`, so it is closed only once that is empty or another chapter's reader.
+            if navigator.reader?.id != start.key { model.close() }
             UIApplication.shared.isIdleTimerDisabled = false
             restoreBrightness()
             // Back to every orientation, like the window style below.

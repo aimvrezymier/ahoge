@@ -17,7 +17,7 @@ extension Pref {
         readerDualPage.name, readerOrientation.name, readerDoubleTapZoom.name, readerDisableZoomOut.name, readerDoubleTapSpeed.name,
         readerColorFilter.name, readerColorFilterColor.name, readerColorFilterMode.name, readerGrayscale.name, readerInvertColors.name,
         readerSkipRead.name, readerSkipFiltered.name, readerSkipDuplicates.name, readerAlwaysShowTransition.name,
-        readerPreloadOnlyOnWiFi.name, incognito.name, incognitoSources.name,
+        readerPreloadOnlyOnWiFi.name, readerPreloadPages.name, incognito.name, incognitoSources.name,
         theme.name, themeMode.name, pureBlack.name,
         dateFormat.name, relativeTimestamps.name, customUserAgent.name, secureScreen.name, requireUnlock.name, lockAfter.name, autoBackupInterval.name, autoBackupKeep.name,
         downloadConcurrentSources.name, downloadConcurrentPages.name, downloadOnlyOnWiFi.name, saveAsCBZ.name,

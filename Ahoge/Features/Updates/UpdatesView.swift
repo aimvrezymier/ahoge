@@ -49,7 +49,7 @@ struct UpdatesView: View {
                     Section {
                         ForEach(group.items) { entry in
                             HStack(spacing: 4) {
-                                UpdateRow(manga: entry.manga, chapter: entry.chapter, headers: referer(entry.manga)) { navigator.read(entry.chapter, in: entry.manga) }
+                                UpdateRow(manga: entry.manga, chapter: entry.chapter, headers: referer(entry.manga), openManga: { navigator.push(.manga(entry.manga.ref)) }) { navigator.read(entry.chapter, in: entry.manga) }
                                     .allowsHitTesting(!selecting)
                                 if !selecting { ChapterDownloadButton(chapter: entry.chapter) }
                             }
@@ -219,12 +219,14 @@ private struct UpdateRow: View {
     let manga: LibraryManga
     @ObservedObject var chapter: ChapterRecord
     let headers: [String: String]
+    let openManga: () -> Void
     let open: () -> Void
     @Environment(\.palette) private var palette
 
     var body: some View {
         HStack(spacing: 12) {
-            NavigationLink(value: Route.manga(manga.ref)) {
+            // A NavigationLink in a List row stretches across the row and adds a chevron.
+            Button(action: openManga) {
                 RemoteImage(url: manga.displayCover, headers: headers, maxPixelWidth: 150)
                     .frame(width: 44, height: 62)
                     .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))

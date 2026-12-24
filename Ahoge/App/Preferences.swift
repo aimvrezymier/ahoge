@@ -115,8 +115,10 @@ enum Pref {
     static let readerSkipDuplicates = Key("reader.skipDuplicates", false)
     /// Off: the card between chapters shows only when chapters are missing in between.
     static let readerAlwaysShowTransition = Key("reader.alwaysShowTransition", true)
-    /// On cellular, prefetch only the next page.
+    /// On cellular, preload only the next page.
     static let readerPreloadOnlyOnWiFi = Key("reader.preloadOnlyOnWiFi", false)
+    /// How many pages ahead of the current one the reader keeps downloaded (`PreloadWindow.range`).
+    static let readerPreloadPages = Key("reader.preloadPages", 5)
 
     // MARK: Entry screen
     /// What swiping a chapter row does: none, bookmark, read or download. Right is the swipe that starts at the left edge.
